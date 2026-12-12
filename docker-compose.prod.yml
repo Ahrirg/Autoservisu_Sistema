@@ -1,0 +1,41 @@
+# PROD aplinka: tik Django (gunicorn + whitenoise). Duomenų bazė – serverio PostgreSQL,
+# prisijungimai nurodomi .env.prod faile (šablonas: .env.prod.example).
+#
+#   cp .env.prod.example .env.prod   # ir užpildyti
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Jei PostgreSQL veikia tame pačiame serveryje (ne konteineryje): DB_HOST=host.docker.internal
+# (ir postgresql.conf/pg_hba.conf turi leisti jungtis iš docker tinklo).
+
+name: autoservisas
+
+services:
+  web:
+    build:
+      context: .
+      target: prod
+    image: autoservisas:latest
+    env_file: .env.prod
+    ports:
+      - "${WEB_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  # Laikmatis: kas savaitę dalių poreikio prognozavimas (tas pats atvaizdas)
+  laikmatis:
+    build:
+      context: .
+      target: prod
+    image: autoservisas:latest
+    command: python manage.py prognozuoti_dalis --laikmatis
+    env_file: .env.prod
+    environment:
+      RUN_MIGRATIONS: "0"
+      SEED_DEMO: "0"
+      DJANGO_SUPERUSER_USERNAME: ""
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - web
+    restart: unless-stopped

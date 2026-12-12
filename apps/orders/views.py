@@ -12,7 +12,7 @@ STAFF = (Role.VADYBININKAS, Role.MEISTRAS)
 
 def _orders_for(user):
     qs = Uzsakymas.objects.select_related(
-        "automobilis", "meistras__user", "vadybininkas__user"
+        "vizitas__automobilis", "meistras__user", "vadybininkas__user"
     ).prefetch_related("paslaugos")
     if get_role(user) == Role.MEISTRAS:
         qs = qs.filter(meistras=user.meistras)

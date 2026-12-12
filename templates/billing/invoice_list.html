@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Sąskaitos{% endblock %}
 {% block content %}
+  {# PA „Peržiūrėti sąskaitą“ (Martynas Matutis) – Sąskaitų sąrašo langas #}
   <div class="app-page-header">
     {% include "partials/page_title.html" with title="Sąskaitos" %}
     {% if is_vadybininkas %}
@@ -9,11 +10,23 @@
       </div>
     {% endif %}
   </div>
+
+  <form method="get" class="app-panel app-filter" novalidate>
+    <div class="app-filter__fields">
+      {% include "partials/form_fields.html" %}
+    </div>
+    <div class="app-filter__actions">
+      {% if filtruota %}<a href="{% url 'billing:invoice_list' %}" class="cds--btn cds--btn--ghost">Išvalyti</a>{% endif %}
+      <button type="submit" class="cds--btn cds--btn--secondary">Filtruoti</button>
+    </div>
+  </form>
+
   <div class="cds--data-table-container app-table">
     <table class="cds--data-table cds--data-table--lg">
       <thead>
         <tr>
           <th><div class="cds--table-header-label">Nr.</div></th>
+          <th><div class="cds--table-header-label">Užsakymas</div></th>
           <th><div class="cds--table-header-label">Išrašyta</div></th>
           <th><div class="cds--table-header-label">Terminas</div></th>
           {% if is_vadybininkas %}<th><div class="cds--table-header-label">Klientas</div></th>{% endif %}
@@ -25,16 +38,21 @@
       <tbody>
         {% for i in invoices %}
           <tr>
-            <td>{{ i.saskaitos_nr }}</td>
+            <td>#{{ i.pk }}</td>
+            <td>#{{ i.uzsakymas_id }}</td>
             <td>{{ i.israsymo_data|date:"Y-m-d" }}</td>
             <td>{{ i.apmokejimo_terminas|date:"Y-m-d" }}</td>
-            {% if is_vadybininkas %}<td>{{ i.uzsakymas.automobilis.savininkas }}</td>{% endif %}
+            {% if is_vadybininkas %}<td>{{ i.uzsakymas.vizitas.klientas }}</td>{% endif %}
             <td>{{ i.suma_su_pvm }} €</td>
             <td>{% include "partials/status_tag.html" with value=i.busena text=i.get_busena_display %}</td>
             <td class="app-table__action"><a href="{% url 'billing:invoice_detail' i.pk %}" class="cds--link">Peržiūrėti</a></td>
           </tr>
         {% empty %}
-          {% include "partials/table_empty.html" with colspan=7 text="Sąskaitų nėra." %}
+          {% if filtruota %}
+            {% include "partials/table_empty.html" with colspan=8 text="Pagal paieškos kriterijus sąskaitų nerasta." %}
+          {% else %}
+            {% include "partials/table_empty.html" with colspan=8 text="Sąskaitų nėra." %}
+          {% endif %}
         {% endfor %}
       </tbody>
     </table>

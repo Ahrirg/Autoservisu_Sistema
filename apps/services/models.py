@@ -1,5 +1,7 @@
 from django.db import models
 
+from apps.accounts.models import Vadybininkas
+
 
 class Paslauga(models.Model):
     pavadinimas = models.CharField("Pavadinimas", max_length=128)
@@ -10,6 +12,15 @@ class Paslauga(models.Model):
     )
     reikalinga_kvalifikacija = models.CharField(
         "Reikalinga kvalifikacija", max_length=100, blank=True
+    )
+    # Vadybininkas 1 — valdo — 0..* Paslauga
+    vadybininkas = models.ForeignKey(
+        Vadybininkas,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="paslaugos",
     )
 
     class Meta:

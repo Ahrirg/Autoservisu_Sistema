@@ -1,16 +1,49 @@
 {% extends "base.html" %}
 {% block title %}Dalys{% endblock %}
 {% block content %}
+  {# Dalių sąrašo langas (Martynas Matutis): PA „Peržiūrėti dalies likutį“ (paieška pagal kodą) ir
+     PA „Prognozuoti dalies poreikį“ rezultatai vadybininkui (prognozuoja tik Laikmatis kas savaitę) #}
   <div class="app-page-header">
     {% include "partials/page_title.html" with title="Dalys" %}
     {% if is_vadybininkas %}
       <div class="app-page-header__actions">
-        <!-- full implementation goes here: run forecasting (Prognozavimo valdiklis) over past orders -> DaliesPrognoze -->
-        <button type="button" class="cds--btn cds--btn--tertiary" data-not-implemented="Dalių poreikio prognozavimas">Prognozuoti poreikį</button>
         <a href="{% url 'inventory:part_create' %}" class="cds--btn cds--btn--primary">Įvesti dalį</a>
       </div>
     {% endif %}
   </div>
+
+  {% if is_vadybininkas and pranesimai %}
+    <div class="app-notifications">
+      <div class="cds--inline-notification cds--inline-notification--low-contrast cds--inline-notification--warning" role="status">
+        <div class="cds--inline-notification__details">
+          {% include "icons/warning-filled.svg" with cls="cds--inline-notification__icon" %}
+          <div class="cds--inline-notification__text-wrapper">
+            <div class="cds--inline-notification__title">Likutis mažesnis už prognozuojamą poreikį</div>
+            <div class="cds--inline-notification__subtitle">
+              {% for p in pranesimai %}<a href="{% url 'inventory:part_detail' p.pk %}" class="cds--link">{{ p.pavadinimas }}</a> ({{ p.likutis }} / {{ p.prognozuojamas_poreikis }} vnt.){% if not forloop.last %}, {% endif %}{% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  <form method="get" class="app-panel app-filter" role="search">
+    <div class="app-filter__fields">
+      <div class="cds--form-item cds--text-input-wrapper">
+        <label for="id_kodas" class="cds--label">Dalies kodas</label>
+        <div class="cds--text-input__field-outer-wrapper">
+          <div class="cds--text-input__field-wrapper">
+            <input type="search" name="kodas" id="id_kodas" value="{{ kodas }}" class="cds--text-input" placeholder="pvz. W712/95" autocomplete="off">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="app-filter__actions">
+      <button type="submit" class="cds--btn cds--btn--secondary">Ieškoti</button>
+    </div>
+  </form>
+
   <div class="cds--data-table-container app-table">
     <table class="cds--data-table cds--data-table--lg">
       <thead>
@@ -20,6 +53,7 @@
           <th><div class="cds--table-header-label">Gamintojas</div></th>
           <th><div class="cds--table-header-label">Kaina</div></th>
           <th><div class="cds--table-header-label">Likutis</div></th>
+          <th><div class="cds--table-header-label">Prognozė</div></th>
           <th><div class="cds--table-header-label">Vieta</div></th>
           <th><span class="cds--visually-hidden">Veiksmai</span></th>
         </tr>
@@ -31,14 +65,53 @@
             <td class="app-mono">{{ p.katalogo_nr }}</td>
             <td>{{ p.gamintojas }}</td>
             <td>{{ p.kaina }} €</td>
-            <td>{% if p.mazas_likutis %}{% include "partials/status_tag.html" with value="mazas" text=p.likutis %}{% else %}{{ p.likutis }}{% endif %}</td>
+            <td>{% if p.mazas_likutis or p.truksta_pagal_prognoze %}{% include "partials/status_tag.html" with value="mazas" text=p.likutis %}{% else %}{{ p.likutis }}{% endif %}</td>
+            <td>{{ p.prognozuojamas_poreikis|default_if_none:"—" }}</td>
             <td>{{ p.vieta }}</td>
             <td class="app-table__action"><a href="{% url 'inventory:part_detail' p.pk %}" class="cds--link">Peržiūrėti</a></td>
           </tr>
         {% empty %}
-          {% include "partials/table_empty.html" with colspan=7 %}
+          {% include "partials/table_empty.html" with colspan=8 %}
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% if is_vadybininkas %}
+    <h2 class="app-section-title">Dalių poreikio prognozės</h2>
+    <div class="cds--data-table-container app-table">
+      <table class="cds--data-table cds--data-table--md">
+        <thead>
+          <tr>
+            <th><div class="cds--table-header-label">Dalis</div></th>
+            <th><div class="cds--table-header-label">Sunaudojimas (12 sav.)</div></th>
+            <th><div class="cds--table-header-label">Poreikio klasė</div></th>
+            <th><div class="cds--table-header-label">Modeliai (svoris)</div></th>
+            <th><div class="cds--table-header-label">Prognozė (4 sav.)</div></th>
+            <th><div class="cds--table-header-label">Patikimumas</div></th>
+            <th><div class="cds--table-header-label">Data</div></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in prognozes %}
+            <tr>
+              <td><a href="{% url 'inventory:part_detail' e.dalis.pk %}" class="cds--link">{{ e.dalis.pavadinimas }}</a></td>
+              <td class="app-mono">{{ e.savaites|join:" " }}</td>
+              {% if e.skaiciavimas %}
+                <td>{{ e.skaiciavimas.klase }} <span class="app-text-secondary">(ADI {{ e.skaiciavimas.adi|floatformat:2 }}, CV² {{ e.skaiciavimas.cv2|floatformat:2 }})</span></td>
+                <td>{% for m in e.skaiciavimas.modeliai %}{{ m.pavadinimas }} {% widthratio m.svoris 1 100 %}%{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+                <td>{{ e.prognoze.kiekis }} vnt.</td>
+                <td>{% widthratio e.prognoze.patikimumas 1 100 %} %</td>
+              {% else %}
+                <td colspan="4">{% include "partials/status_tag.html" with value="neapmoketa" text="Prognozei trūksta duomenų" %}</td>
+              {% endif %}
+              <td>{{ e.prognoze.data|date:"Y-m-d" }}</td>
+            </tr>
+          {% empty %}
+            {% include "partials/table_empty.html" with colspan=7 text="Laikmatis dar neprognozavo dalių poreikio." %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="app-hint">Prognozuoja Laikmatis automatiškai kas savaitę. Paskutinį kartą: {{ paskutinis_prognozavimas|date:"Y-m-d"|default:"dar neprognozuota" }}. Modeliai: SVV – svertinis slankusis vidurkis, Holt – dvigubas eksponentinis glodinimas, TSB – protarpinio poreikio metodas; svoriai pagal atgalinio testo paklaidą (MAE).</p>
+  {% endif %}
 {% endblock %}

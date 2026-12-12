@@ -9,7 +9,7 @@ STATUS_KINDS = {
     "patvirtintas": "success",
     "laisvas": "success",
     "vykdomas": "progress",
-    "registruotas": "progress",
+    "suplanuotas": "progress",
     "naujas": "neutral",
     "neapmoketa": "warning",
     "laukia_daliu": "warning",

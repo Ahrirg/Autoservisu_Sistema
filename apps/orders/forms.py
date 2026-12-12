@@ -8,7 +8,6 @@ class UzsakymasForm(CarbonFormMixin, forms.ModelForm):
     class Meta:
         model = Uzsakymas
         fields = (
-            "automobilis",
             "vizitas",
             "paslaugos",
             "planuojama_pabaigos_data",

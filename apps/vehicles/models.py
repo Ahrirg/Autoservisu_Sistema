@@ -1,6 +1,6 @@
 from django.db import models
 
-from apps.accounts.models import Klientas
+from apps.accounts.models import Klientas, Vadybininkas
 
 
 class Automobilis(models.Model):
@@ -11,6 +11,7 @@ class Automobilis(models.Model):
         ELEKTRA = "elektra", "Elektra"
         DUJOS = "dujos", "Dujos"
 
+    # Esybių diagrama: Klientas 1 — valdo — 0..* Automobilis
     savininkas = models.ForeignKey(
         Klientas, on_delete=models.CASCADE, related_name="automobiliai"
     )
@@ -18,12 +19,23 @@ class Automobilis(models.Model):
     valstybinis_nr = models.CharField("Valstybinis Nr.", max_length=16)
     marke = models.CharField("Markė", max_length=64)
     modelis = models.CharField("Modelis", max_length=64)
-    pagaminimo_metai = models.PositiveIntegerField("Pagaminimo metai")
-    rida = models.PositiveIntegerField("Rida (km)", default=0)
+    pagaminimo_metai = models.PositiveIntegerField(
+        "Pagaminimo metai", null=True, blank=True
+    )
+    rida = models.PositiveIntegerField("Rida (km)", null=True, blank=True)
     kuro_tipas = models.CharField(
-        "Kuro tipas", max_length=16, choices=KuroTipas.choices
+        "Kuro tipas", max_length=16, choices=KuroTipas.choices, blank=True
     )
     vin_patikrintas = models.BooleanField("VIN patikrintas", default=False)
+    # Vadybininkas 1 — valdo — 0..* Automobilis (žr. 06_projekto_priestaravimai P12)
+    vadybininkas = models.ForeignKey(
+        Vadybininkas,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="automobiliai",
+    )
 
     class Meta:
         verbose_name = "Automobilis"
@@ -35,7 +47,7 @@ class Automobilis(models.Model):
 
 class Vizitas(models.Model):
     class Busena(models.TextChoices):
-        REGISTRUOTAS = "registruotas", "Registruotas"
+        SUPLANUOTAS = "suplanuotas", "Suplanuotas"
         PATVIRTINTAS = "patvirtintas", "Patvirtintas"
         ATLIKTAS = "atliktas", "Atliktas"
         ATSAUKTAS = "atsauktas", "Atšauktas"
@@ -50,9 +62,17 @@ class Vizitas(models.Model):
     laikas = models.TimeField("Laikas")
     problemos_aprasymas = models.TextField("Problemos aprašymas", blank=True)
     busena = models.CharField(
-        "Būsena", max_length=16, choices=Busena.choices, default=Busena.REGISTRUOTAS
+        "Būsena", max_length=16, choices=Busena.choices, default=Busena.SUPLANUOTAS
     )
     sukurimo_data = models.DateTimeField("Sukūrimo data", auto_now_add=True)
+    vadybininkas = models.ForeignKey(
+        Vadybininkas,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="vizitai",
+    )
 
     class Meta:
         verbose_name = "Vizitas"

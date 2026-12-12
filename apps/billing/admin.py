@@ -1,5 +1,5 @@
 from django.contrib import admin
 
-from apps.billing.models import Saskaita
+from apps.billing.models import Mokejimas, Saskaita
 
-admin.site.register(Saskaita)
+admin.site.register([Saskaita, Mokejimas])

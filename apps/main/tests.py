@@ -59,6 +59,8 @@ class PrototypeScreensTests(TestCase):
         response = self.client.post(
             reverse("accounts:register"),
             {
+                "paskyros_tipas": "klientas",
+                "adresas": "Gedimino pr. 2, Vilnius",
                 "username": "naujas",
                 "first_name": "Naujas",
                 "last_name": "Klientas",
@@ -67,8 +69,12 @@ class PrototypeScreensTests(TestCase):
                 "password2": "Sudetingas-Slaptazodis-42",
             },
         )
-        self.assertRedirects(response, reverse("main:dashboard"))
+        self.assertRedirects(response, reverse("accounts:login"))
+        self.login_as("naujas", "Sudetingas-Slaptazodis-42")
         self.assertEqual(self.client.get(reverse("main:dashboard")).status_code, 200)
+
+    def login_as(self, username, password):
+        self.assertTrue(self.client.login(username=username, password=password))
 
     def test_invalid_form_uses_carbon_invalid_state(self):
         response = self.client.post(reverse("accounts:register"), {"username": ""})
@@ -85,7 +91,10 @@ class PrototypeScreensTests(TestCase):
         self.login("user1")
         car = Automobilis.objects.filter(savininkas__user__username="user1")[0]
         visit = Vizitas.objects.filter(klientas__user__username="user1")[0]
-        invoice = Saskaita.objects.get(saskaitos_nr="AS-2026-0001")
+        invoice = Saskaita.objects.filter(
+            uzsakymas__vizitas__klientas__user__username="user1",
+            busena=Saskaita.Busena.NEAPMOKETA,
+        )[0]
         self.assert_pages_ok(
             [
                 reverse("main:dashboard"),
@@ -159,7 +168,10 @@ class PrototypeScreensTests(TestCase):
                 reverse("billing:invoice_list"),
                 reverse("billing:invoice_create"),
                 reverse("billing:invoice_detail", args=[Saskaita.objects.all()[0].pk]),
-                reverse("billing:invoice_edit", args=[Saskaita.objects.all()[0].pk]),
+                reverse(
+                    "billing:invoice_edit",
+                    args=[Saskaita.objects.filter(busena="neapmoketa")[0].pk],
+                ),
             ]
         )
 

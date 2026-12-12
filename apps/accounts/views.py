@@ -1,14 +1,18 @@
 from django.contrib import messages
-from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.forms import (
+    PASKYRA_EGZISTUOJA,
     KlientasForm,
+    KlientoRegistracijosForm,
     LoginForm,
     MeistrasForm,
+    PaskyrosTipas,
     RegisterForm,
     UserForm,
+    VadybininkoRegistracijosForm,
 )
 from apps.accounts.models import Meistras
 from apps.main.prototype import prototype_submit
@@ -21,16 +25,62 @@ class PrisijungimoView(LoginView):
     redirect_authenticated_user = True
 
 
+# --- Registracija (PA „Registruotis“) – Martynas Matutis ---------------------
+
+
 def register(request):
+    """Registracijos langas.
+
+    1. Pateikiama registracijos forma. 2. Pasirenkamas paskyros tipas
+    (vadybininkas / klientas). 3. Pateikiami duomenys, sistema juos patikrina ir
+    išsaugo. Alternatyvos: duomenys neteisingi -> klaidos pranešimas; paskyra jau
+    egzistuoja -> pranešimas apie tai. Sėkmė -> pranešimas ir prisijungimo langas.
+    """
     if request.user.is_authenticated:
         return redirect("main:dashboard")
-    form = RegisterForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        user = form.save()
-        login(request, user)
-        messages.success(request, "Registracija sėkminga.")
-        return redirect("main:dashboard")
-    return render(request, "accounts/register.html", {"form": form})
+
+    data = request.POST or None
+    form = RegisterForm(data)
+    kliento_form = KlientoRegistracijosForm(data)
+    vadybininko_form = VadybininkoRegistracijosForm(data)
+
+    if request.method == "POST":
+        tipas = request.POST.get("paskyros_tipas")
+        profilio_form = (
+            vadybininko_form if tipas == PaskyrosTipas.VADYBININKAS else kliento_form
+        )
+        form_ok = form.is_valid()
+        profilis_ok = profilio_form.is_valid()
+        if form_ok and profilis_ok:
+            with transaction.atomic():
+                user = form.save()
+                profilis = profilio_form.save(commit=False)
+                profilis.user = user
+                profilis.save()
+            messages.success(
+                request, "Registracija sėkminga. Dabar galite prisijungti."
+            )
+            return redirect("accounts:login")
+        # Nepasirinkto tipo skiltis nevaliduojama – rodoma be klaidų
+        if tipas == PaskyrosTipas.VADYBININKAS:
+            kliento_form = KlientoRegistracijosForm(initial=request.POST.dict())
+        else:
+            vadybininko_form = VadybininkoRegistracijosForm(initial=request.POST.dict())
+        if form.paskyra_egzistuoja():
+            messages.error(request, PASKYRA_EGZISTUOJA)
+        else:
+            messages.error(request, "Neteisingi registracijos duomenys.")
+
+    return render(
+        request,
+        "accounts/register.html",
+        {
+            "form": form,
+            "kliento_form": kliento_form,
+            "vadybininko_form": vadybininko_form,
+            "tipas": request.POST.get("paskyros_tipas", PaskyrosTipas.KLIENTAS),
+        },
+    )
 
 
 # --- Naudotojo paskyra ------------------------------------------------------

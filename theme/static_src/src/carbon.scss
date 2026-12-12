@@ -497,6 +497,50 @@ body {
 }
 
 // ---------------------------------------------------------------------------
+// Filter / search bar above tables (sąskaitų filtras, dalies paieška)
+// ---------------------------------------------------------------------------
+
+.app-filter {
+  @extend .cds--layer-two;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $spacing-05;
+  margin-bottom: $spacing-05;
+}
+
+.app-filter__fields {
+  display: grid;
+  flex: 1 1 32rem;
+  gap: $spacing-05;
+
+  @include breakpoint(md) {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  }
+
+  > .cds--form-item {
+    margin: 0;
+  }
+}
+
+.app-filter__actions {
+  display: flex;
+  gap: 1px;
+}
+
+// Section heading between tables
+.app-section-title {
+  @include type.type-style('heading-03');
+
+  margin: $spacing-08 0 $spacing-05;
+}
+
+.app-inline-form {
+  display: contents;
+}
+
+// ---------------------------------------------------------------------------
 // Error pages
 // ---------------------------------------------------------------------------
 

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ part.pavadinimas }}{% endblock %}
 {% block content %}
+  {# PA „Peržiūrėti dalies likutį“ (Martynas Matutis) – Dalies peržiūros langas: informacija apie dalį ir jos likutį #}
   <div class="app-page-header">
     {% url 'inventory:part_list' as back %}{% include "partials/page_title.html" with title=part.pavadinimas subtitle=part.katalogo_nr back_url=back back_label="Dalys" %}
     <div class="app-page-header__actions">
@@ -18,13 +19,13 @@
     </div>
     <div class="app-panel">
       <h2 class="app-panel__title">Likutis</h2>
-      <p class="app-metric{% if part.mazas_likutis %} app-metric--danger{% endif %}">{{ part.likutis }} <span class="app-metric__unit">vnt.</span></p>
-      <p class="app-text-secondary">Minimalus: {{ part.minimalus_likutis }} · Prognozė: {{ part.prognozuojamas_poreikis }}</p>
-      {% if is_vadybininkas %}
-        <div class="app-panel__actions">
-          <!-- full implementation goes here: create supplier purchase order -->
-          <button type="button" class="cds--btn cds--btn--tertiary" data-not-implemented="Dalių užsakymas iš tiekėjo">Užsakyti iš tiekėjo</button>
-        </div>
+      <p class="app-metric{% if part.mazas_likutis or part.truksta_pagal_prognoze %} app-metric--danger{% endif %}">{{ part.likutis }} <span class="app-metric__unit">vnt.</span></p>
+      <p class="app-text-secondary">
+        Minimalus: {{ part.minimalus_likutis }} ·
+        Prognozuojamas poreikis (4 sav.): {{ part.prognozuojamas_poreikis|default_if_none:"—" }}{% if part.prognozuojamas_poreikis is not None %} vnt.{% endif %}
+      </p>
+      {% if part.truksta_pagal_prognoze %}
+        <p class="app-text-secondary">{% include "partials/status_tag.html" with value="mazas" text="Likutis mažesnis už prognozuojamą poreikį" %}</p>
       {% endif %}
     </div>
   </div>

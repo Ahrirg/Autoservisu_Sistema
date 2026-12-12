@@ -12,9 +12,9 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from apps.accounts.models import Klientas, Meistras, Vadybininkas
-from apps.billing.models import Saskaita
+from apps.billing.models import Mokejimas, Saskaita, israsyti_sumas
 from apps.inventory.models import Dalis
-from apps.orders.models import Uzsakymas
+from apps.orders.models import Uzsakymas, UzsakymoDalis
 from apps.services.models import Paslauga
 from apps.vehicles.models import Automobilis, Vizitas
 
@@ -106,9 +106,11 @@ class Command(BaseCommand):
                     "trukme_valandomis": Decimal(hours),
                     "reikalinga_kvalifikacija": qual,
                     "aprasymas": f"{name} - standartinė paslauga.",
+                    "vadybininkas": vad,
                 },
             )
 
+        parts = {}
         for name, maker, cat, price, stock, minimum, place in [
             ("Tepalo filtras", "Mann", "W712/95", "8.50", 24, 10, "A-1"),
             (
@@ -131,7 +133,7 @@ class Command(BaseCommand):
                 "C-1",
             ),
         ]:
-            Dalis.objects.get_or_create(
+            parts[cat], _ = Dalis.objects.get_or_create(
                 katalogo_nr=cat,
                 defaults={
                     "pavadinimas": name,
@@ -140,6 +142,7 @@ class Command(BaseCommand):
                     "likutis": stock,
                     "minimalus_likutis": minimum,
                     "vieta": place,
+                    "vadybininkas": vad,
                 },
             )
 
@@ -183,83 +186,7 @@ class Command(BaseCommand):
         )
 
         if not Vizitas.objects.exists():
-            v1 = Vizitas.objects.create(
-                klientas=k1,
-                automobilis=car1,
-                data=today - dt.timedelta(days=3),
-                laikas=dt.time(9, 0),
-                problemos_aprasymas="Girdisi cypimas stabdant.",
-                busena=Vizitas.Busena.PATVIRTINTAS,
-            )
-            Vizitas.objects.create(
-                klientas=k1,
-                automobilis=car2,
-                data=today + dt.timedelta(days=5),
-                laikas=dt.time(13, 30),
-                problemos_aprasymas="Planinis tepalų keitimas.",
-            )
-            v3 = Vizitas.objects.create(
-                klientas=k2,
-                automobilis=car3,
-                data=today - dt.timedelta(days=10),
-                laikas=dt.time(11, 0),
-                problemos_aprasymas="Dega variklio lemputė.",
-                busena=Vizitas.Busena.ATLIKTAS,
-            )
-
-            o1 = Uzsakymas.objects.create(
-                automobilis=car1,
-                vizitas=v1,
-                vadybininkas=vad,
-                meistras=m1,
-                planuojama_pabaigos_data=today + dt.timedelta(days=1),
-                busena=Uzsakymas.Busena.VYKDOMAS,
-                bendra_kaina=Decimal("80.00"),
-            )
-            o1.paslaugos.add(services["Stabdžių kaladėlių keitimas"])
-
-            o2 = Uzsakymas.objects.create(
-                automobilis=car3,
-                vizitas=v3,
-                vadybininkas=vad,
-                meistras=m1,
-                planuojama_pabaigos_data=today - dt.timedelta(days=8),
-                busena=Uzsakymas.Busena.ATLIKTAS,
-                bendra_kaina=Decimal("355.00"),
-                pastaba="Pakeistas paskirstymo diržas, atlikta diagnostika.",
-            )
-            o2.paslaugos.add(
-                services["Kompiuterinė diagnostika"],
-                services["Paskirstymo diržo keitimas"],
-            )
-
-            o3 = Uzsakymas.objects.create(
-                automobilis=car1,
-                vadybininkas=vad,
-                planuojama_pabaigos_data=today - dt.timedelta(days=30),
-                busena=Uzsakymas.Busena.ATLIKTAS,
-                bendra_kaina=Decimal("45.00"),
-            )
-            o3.paslaugos.add(services["Tepalų keitimas"])
-
-            Saskaita.objects.create(
-                saskaitos_nr="AS-2026-0001",
-                uzsakymas=o3,
-                israsymo_data=today - dt.timedelta(days=30),
-                apmokejimo_terminas=today + dt.timedelta(days=14),
-                suma=Decimal("37.19"),
-                pvm_suma=Decimal("7.81"),
-            )
-            Saskaita.objects.create(
-                saskaitos_nr="AS-2026-0002",
-                uzsakymas=o2,
-                israsymo_data=today - dt.timedelta(days=8),
-                apmokejimo_terminas=today + dt.timedelta(days=6),
-                suma=Decimal("293.39"),
-                pvm_suma=Decimal("61.61"),
-                busena=Saskaita.Busena.APMOKETA,
-                apmokejimo_data=today - dt.timedelta(days=2),
-            )
+            self.create_work(today, k1, k2, car1, car2, car3, vad, m1, services, parts)
 
         self.stdout.write(
             self.style.SUCCESS(
@@ -267,3 +194,134 @@ class Command(BaseCommand):
                 "vadybininkas, meistras, meistras2, meistras3, admin (superuser)."
             )
         )
+
+    def create_work(self, today, k1, k2, car1, car2, car3, vad, m1, services, parts):
+        """Visits, orders (each linked to its own visit), used parts, invoices."""
+
+        def visit(klientas, car, days, busena, problema, hour=9):
+            return Vizitas.objects.create(
+                klientas=klientas,
+                automobilis=car,
+                data=today + dt.timedelta(days=days),
+                laikas=dt.time(hour, 0),
+                problemos_aprasymas=problema,
+                busena=busena,
+            )
+
+        def order(vizitas, *, busena, kaina, paslaugos=(), dalys=(), **kwargs):
+            o = Uzsakymas.objects.create(
+                vizitas=vizitas,
+                vadybininkas=vad,
+                busena=busena,
+                bendra_kaina=Decimal(kaina),
+                **kwargs,
+            )
+            o.paslaugos.add(*(services[p] for p in paslaugos))
+            for cat, kiekis in dalys:
+                UzsakymoDalis.objects.create(
+                    uzsakymas=o, dalis=parts[cat], kiekis=kiekis
+                )
+            # sukurimo_data is auto_now_add: move it to the visit date
+            created = dt.datetime.combine(vizitas.data, dt.time(10, 0), tzinfo=dt.UTC)
+            Uzsakymas.objects.filter(pk=o.pk).update(sukurimo_data=created)
+            return o
+
+        V, U = Vizitas.Busena, Uzsakymas.Busena
+
+        # --- Current work ----------------------------------------------------
+        v1 = visit(k1, car1, -3, V.PATVIRTINTAS, "Girdisi cypimas stabdant.")
+        visit(k1, car2, 5, V.SUPLANUOTAS, "Planinis tepalų keitimas.", hour=13)
+        v3 = visit(k2, car3, -10, V.ATLIKTAS, "Dega variklio lemputė.", hour=11)
+        v4 = visit(k1, car1, -30, V.ATLIKTAS, "Tepalų keitimas.")
+
+        order(
+            v1,
+            busena=U.VYKDOMAS,
+            kaina="190.00",
+            paslaugos=["Stabdžių kaladėlių keitimas"],
+            dalys=[("P85020", 2)],
+            meistras=m1,
+            planuojama_pabaigos_data=today + dt.timedelta(days=1),
+        )
+        o2 = order(
+            v3,
+            busena=U.ATLIKTAS,
+            kaina="495.00",
+            paslaugos=["Kompiuterinė diagnostika", "Paskirstymo diržo keitimas"],
+            dalys=[("K015578XS", 1)],
+            meistras=m1,
+            planuojama_pabaigos_data=today - dt.timedelta(days=8),
+            pastaba="Pakeistas paskirstymo diržas, atlikta diagnostika.",
+        )
+        o3 = order(
+            v4,
+            busena=U.ATLIKTAS,
+            kaina="95.00",
+            paslaugos=["Tepalų keitimas"],
+            dalys=[("W712/95", 1), ("EDGE-5W30-5L", 1)],
+            planuojama_pabaigos_data=today - dt.timedelta(days=30),
+        )
+
+        Saskaita.objects.create(
+            uzsakymas=o3,
+            vadybininkas=vad,
+            israsymo_data=today - dt.timedelta(days=30),
+            apmokejimo_terminas=today + dt.timedelta(days=14),
+            suma=Decimal("78.51"),
+            pvm_suma=Decimal("16.49"),
+        )
+        paid = Saskaita.objects.create(
+            uzsakymas=o2,
+            vadybininkas=vad,
+            israsymo_data=today - dt.timedelta(days=8),
+            apmokejimo_terminas=today + dt.timedelta(days=6),
+            suma=Decimal("409.09"),
+            pvm_suma=Decimal("85.91"),
+            busena=Saskaita.Busena.APMOKETA,
+            apmokejimo_data=today - dt.timedelta(days=2),
+        )
+        Mokejimas.objects.create(
+            saskaita=paid,
+            data=today - dt.timedelta(days=2),
+            suma=paid.suma_su_pvm,
+            budas="Mokėjimo kortelė (Stripe)",
+        )
+
+        # --- Parts usage history for the weekly demand forecast --------------
+        # ~12 weeks of oil changes: oil filter + 1-2 cans of oil each week, so
+        # the forecast has enough data for those parts (oil stock 6 < demand ->
+        # notification); brake pads used only twice -> "trūksta duomenų".
+        cars = [(k1, car1), (k1, car2), (k2, car3)]
+        for week in range(1, 12):
+            klientas, car = cars[week % 3]
+            alyva = 2 if week % 3 else 1
+            dalys = [("W712/95", 1 + week % 2), ("EDGE-5W30-5L", alyva)]
+            if week == 4:
+                dalys.append(("P85020", 1))
+            v = visit(klientas, car, -7 * week + 3, V.ATLIKTAS, "Tepalų keitimas.")
+            o = order(
+                v,
+                busena=U.ATLIKTAS,
+                kaina=str(45 + 8.5 * (1 + week % 2) + 42 * alyva),
+                paslaugos=["Tepalų keitimas"],
+                dalys=dalys,
+                planuojama_pabaigos_data=v.data,
+            )
+            if week > 6:  # older orders already invoiced and paid
+                suma, pvm = israsyti_sumas(o.bendra_kaina)
+                saskaita = Saskaita.objects.create(
+                    uzsakymas=o,
+                    vadybininkas=vad,
+                    israsymo_data=v.data,
+                    apmokejimo_terminas=v.data + dt.timedelta(days=14),
+                    suma=suma,
+                    pvm_suma=pvm,
+                    busena=Saskaita.Busena.APMOKETA,
+                    apmokejimo_data=v.data + dt.timedelta(days=3),
+                )
+                Mokejimas.objects.create(
+                    saskaita=saskaita,
+                    data=v.data + dt.timedelta(days=3),
+                    suma=saskaita.suma_su_pvm,
+                    budas="Mokėjimo kortelė (Stripe)",
+                )

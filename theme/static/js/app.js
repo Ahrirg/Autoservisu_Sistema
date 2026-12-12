@@ -30,6 +30,22 @@
     if (event.key === "Escape" && modal.classList.contains("is-visible")) closeModal();
   });
 
+  // --- Sections shown by a radio choice ---------------------------------------
+  // <form data-toggle-group="field"> ... <div data-toggle-when="value" hidden>
+  document.querySelectorAll("[data-toggle-group]").forEach((form) => {
+    const name = form.dataset.toggleGroup;
+    const update = () => {
+      const checked = form.querySelector(`input[name="${name}"]:checked`);
+      form.querySelectorAll("[data-toggle-when]").forEach((section) => {
+        section.hidden = !checked || section.dataset.toggleWhen !== checked.value;
+      });
+    };
+    form.addEventListener("change", (event) => {
+      if (event.target.name === name) update();
+    });
+    update();
+  });
+
   // --- Side nav (small screens) ----------------------------------------------
   const toggle = document.querySelector("[data-side-nav-toggle]");
   const sideNav = document.querySelector("[data-side-nav]");
