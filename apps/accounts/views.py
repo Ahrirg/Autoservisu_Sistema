@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
@@ -34,7 +35,9 @@ def register(request):
     1. Pateikiama registracijos forma. 2. Pasirenkamas paskyros tipas
     (vadybininkas / klientas). 3. Pateikiami duomenys, sistema juos patikrina ir
     išsaugo. Alternatyvos: duomenys neteisingi -> klaidos pranešimas; paskyra jau
-    egzistuoja -> pranešimas apie tai. Sėkmė -> pranešimas ir prisijungimo langas.
+    egzistuoja -> pranešimas apie tai. Sėkmė -> pranešimas apie sėkmingą
+    registraciją ir Pagrindinis langas (analizės klasių diagrama „Registruotis“:
+    Registracijos valdiklis -> Pagrindinis langas).
     """
     if request.user.is_authenticated:
         return redirect("main:dashboard")
@@ -57,10 +60,9 @@ def register(request):
                 profilis = profilio_form.save(commit=False)
                 profilis.user = user
                 profilis.save()
-            messages.success(
-                request, "Registracija sėkminga. Dabar galite prisijungti."
-            )
-            return redirect("accounts:login")
+            login(request, user)
+            messages.success(request, "Registracija sėkminga.")
+            return redirect("main:dashboard")
         # Nepasirinkto tipo skiltis nevaliduojama – rodoma be klaidų
         if tipas == PaskyrosTipas.VADYBININKAS:
             kliento_form = KlientoRegistracijosForm(initial=request.POST.dict())

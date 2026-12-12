@@ -35,12 +35,12 @@ class RegistracijaTests(TestCase):
 
     def test_kliento_registracija(self):
         response = self.client.post(self.url, registracijos_duomenys(), follow=True)
-        self.assertRedirects(response, reverse("accounts:login"))
+        self.assertRedirects(response, reverse("main:dashboard"))
         self.assertContains(response, "Registracija sėkminga")
         klientas = Klientas.objects.get(user__username="jonas")
         self.assertEqual(klientas.adresas, "Gedimino pr. 1, Vilnius")
         self.assertFalse(hasattr(klientas.user, "vadybininkas"))
-        self.assertTrue(self.client.login(username="jonas", password=PASSWORD))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), klientas.user.pk)
 
     def test_vadybininko_registracija(self):
         data = registracijos_duomenys(
@@ -51,7 +51,7 @@ class RegistracijaTests(TestCase):
             darbo_telefonas="+37060000000",
         )
         response = self.client.post(self.url, data)
-        self.assertRedirects(response, reverse("accounts:login"))
+        self.assertRedirects(response, reverse("main:dashboard"))
         vadybininkas = Vadybininkas.objects.get(user__username="jonas")
         self.assertEqual(vadybininkas.darbo_telefonas, "+37060000000")
         self.assertFalse(Klientas.objects.filter(user__username="jonas").exists())

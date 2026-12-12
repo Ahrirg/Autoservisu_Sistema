@@ -1,103 +1,426 @@
-# 06. Projekto neatitikimai ir prieštaravimai
+# 06. Projekto neatitikimai (auditas pagal MagicDraw modelį)
 
-Visi rasti neatitikimai tarp pačių projektavimo artefaktų (PA diagrama, sekų diagramos, analizės klasių
-diagramos, duomenų srautų diagramos, funkcijų hierarchija, esybių klasių diagrama, `DB/script.ddl`,
-navigavimo planas). Peržiūrėta 2026-12-12.
+**Šaltinis:** `projektavimo_failai/KMEM 01_Autoservisų sistema.mdzip`, analizuotas tiesiogiai iš modelio XML
+(2026-12-12): panaudojimo atvejai, sekų diagramų žinutės ir fragmentai, analizės klasių diagramos,
+duomenų srautai, esybės, SQL schema, navigavimo planas, sistemos architektūra.
+Ankstesnė versija buvo sudaryta iš PNG paveikslėlių – kai kurie jos punktai pasirodė klaidingi
+(pažymėti ❎).
 
-**Kaip naudoti programuojant:** kol komanda nepriėmė sprendimo, elgtis pagal stulpelį **„Kaip elgtis dabar“**
-ir kode palikti `# TODO(projektas): Pn`. Priėmus sprendimą – įrašyti jį stulpelyje „Sprendimas“ ir pataisyti
-diagramą MagicDraw'e.
+## Kaip skaityti
 
-Svarba: 🔴 – keičia sistemos elgseną arba duomenų modelį; 🟠 – diagramos viena kitai prieštarauja, bet
-ketinimas aiškus; 🟡 – kosmetika (pavadinimai, rašybos klaidos, išdėstymas).
+Kiekvienas punktas turi:
+- **Kas negerai** – paprastais žodžiais;
+- **Kur** – kurioje diagramoje (ir kokia ji modelyje);
+- **Kaip pataisyti diagramą** – ką konkrečiai pakeisti MagicDraw'e;
+- **Kaip elgtis kode** – ką daryti programuojant, kol diagrama nepataisyta;
+- **Būsena** – ar jau išspręsta kode / laukia sprendimo.
 
-Atsakingas – pagal spalvą diagramose: **MM** Martynas Matutis, **VG** Viltė Gluoksnytė,
-**KP** Kristupas Paulauskas, **LD** Lukas Dargevičius, **GŠ** Gustas Šadbaras, **Visi** – bendros diagramos.
+Svarba: 🔴 keičia sistemos elgseną arba duomenis · 🟠 diagramos viena kitai prieštarauja · 🟡 kosmetika.
 
----
+Kode, kur elgiamasi pagal punktą, paliekamas komentaras `# TODO(projektas): Pn` arba nuoroda `(06_… Pn)`.
 
-## A. Esybių klasių diagrama ir DDL
+## Suvestinė
 
-| # | Svarba | Atsakingas | Neatitikimas | Kur | Kaip elgtis dabar | Sprendimas |
-|---|:-:|---|---|---|---|---|
-| P5 | 🔴 | Visi (KP, MM) | **Nėra ryšio Užsakymas ↔ Dalis**, nors „Sukurti užsakymą“ sekų diagramoje renkamos dalys, DSD „Užsakymo sukūrimas“ skaito Dalis, analizės klasės „Peržiūrėti / Redaguoti užsakymą“ jungiasi su Dalis, o prognozavimas skaito „Užsakymų istoriją“. | `esybiu_klases.png`, DDL vs PA17, PA26, PA27, PA12 | Įgyvendinta `UzsakymoDalis(uzsakymas, dalis, kiekis)`. | Pasiūlyta: esybių diagramoje pridėti asociaciją Užsakymas 0..* — 0..* Dalis su asociacijos klase **UžsakymoDalis** (`kiekis : int`). Laukia komandos patvirtinimo. |
-| P4 | 🔴 | KP | „Sukurti užsakymą“: renkamas **automobilis**, bet esybių modelyje Užsakymas privalomai ir unikaliai susietas su **Vizitu**, tiesioginio ryšio su Automobiliu nėra. DSD „Užsakymo sukūrimas“ skaito Automobilis, bet neskaito Vizitas. | `sukurti_uzsakyma.png`, vadybininko DSD vs `esybiu_klases.png`, DDL | Užsakymas kuriamas iš vizito; automobilis – `uzsakymas.vizitas.automobilis`. | |
-| P12 | 🟠 | Visi | Ryšių „Vadybininkas **valdo** Automobilis / Vizitas / Paslauga / Dalis / Užsakymas / Sąskaita / Meistras“ ir „Meistras valdo Dalis“ prasmė neaprašyta. `Automobilis.fk_Vadybininkas` ir `Dalis.fk_Meistras` – NOT NULL, nors automobilį kuria ir klientas (PA9), o dalis su meistru niekaip nesusieta jokiame PA. | `esybiu_klases.png`, DDL | FK neprivalomi, `editable=False`; `Uzsakymas.vadybininkas` ir `Saskaita.vadybininkas` – privalomi. | FK sukurti kaip neprivalomi ir `editable=False` (nerodomi formose, nustatomi kode). |
-| P10 | 🟠 | LD | Vizitas turi ir `fk_Klientas`, ir `fk_Automobilis`, nors automobilis jau priklauso klientui – galima nesutaptis. | DDL | Tikrinti `vizitas.klientas == vizitas.automobilis.savininkas`. | |
-| P11 | 🟠 | Visi | Būsenų sąrašai neapibrėžti: yra tik numatytosios reikšmės (Vizitas „Suplanuotas“, Užsakymas „Naujas“, Sąskaita „Neapmoketa“), sekų diagramoje dar „Apmokėta“. | DDL, `apmoketi_saskaita.png` | Naudoti tik apibrėžtas; kitas derinti. | Sąskaita: tik „Neapmokėta“ / „Apmokėta“. Vizitas: numatyta „Suplanuotas“. Kitos vizito/užsakymo būsenos – dar derinti. |
-| P8 | 🟠 | Visi | Netinkami tipai: `Vizitas.laikas` – `date`, `Automobilis.pagaminimoMetai` – `date`, `stripeMokejimoId` / `stripeId` – `int` (Stripe ID tekstas, pvz. `pi_...`), `Dalis.katalogoNr` – `int` (kodai turi raidžių), pinigai – `float`. | DDL | Techninė pataisa, prasmė nekeičiama. | `laikas` – TimeField; `pagaminimo_metai` – neprivalomas skaičius; Stripe ID – CharField; `katalogo_nr` – CharField; pinigai – Decimal. |
-| P13 | 🟠 | Visi | DDL nevalidus SQL: lentelių vardai `2 Esybių klasės.X`, FK stulpeliai be tipų (`fk_Vadybininkasid_Naudotojas,`), `typeSelector` be tipo, kelios FK be `CONSTRAINT` (`Vizitas.fk_Klientas`, `Dalis.fk_Meistras`, `Automobilis.fk_Vadybininkas`, `UzsakymoPaslauga.fk_Uzsakymas`). | DDL | DB kuria Django migracijos; DDL – tik nuoroda. | |
-| P14 | 🟡 | Visi | `Naudotojas` turi ir `role`, ir `typeSelector` – ta pati informacija dviem stulpeliais. | DDL | Rolė išvedama iš profilio. | |
-| P15 | 🟡 | KP | `Meistras.idarbinimoData` klasių diagramoje yra, bet DDL jai nėra CHECK (kitiems meistro atributams yra). | DDL | Laikoma privaloma. | |
-| P16 | 🟡 | GŠ | `Paslauga`: visi atributai (ir `pavadinimas`, `kaina`) DDL leidžia NULL. | DDL | Pavadinimas, kaina, trukmė – privalomi. | |
-| P17 | 🟡 | LD, MM | Stripe ID saugomas dviejose vietose: `Saskaita.stripeMokejimoId` ir `Mokejimas.stripeId`. | DDL | Abu laukai paliekami. | |
-| P18 | 🟡 | MM | „Prognozuoti dalies poreikį“ reikalauja „pažymėti, kad prognozei trūksta duomenų“, bet `DaliesPrognoze` tam lauko neturi. | `prognozuoti_dalies_poreiki.png` vs esybės | Žyma – `DaliesPrognoze(kiekis=0, patikimumas=0)`. | |
+| Atsakingas | 🔴 | 🟠 | 🟡 | Punktai |
+|---|:-:|:-:|:-:|---|
+| [Martynas Matutis](#martynas-matutis) | 5 | 6 | 4 | P1, P2, P3, P6, P18, P19, P23, P24, P32, P35, P46, P47, P48, P49, P50 |
+| [Kristupas Paulauskas](#kristupas-paulauskas) | 1 | 2 | 4 | P4, P14, P15, P28, P33, P34, P53 |
+| [Lukas Dargevičius](#lukas-dargevičius) | 0 | 6 | 2 | P10, P26, P27, P31, P37, P54, P55, P56 |
+| [Viltė Gluoksnytė](#viltė-gluoksnytė) | 0 | 3 | 1 | P7, P20, P38, P58 |
+| [Gustas Šadbaras](#gustas-šadbaras) | 0 | 1 | 3 | P16, P25, P29, P60 |
+| [Bendri (visi / keli nariai)](#bendri-visi-arba-keli-nariai) | 1 | 6 | 9 | P5, P8, P9, P11, P12, P13, P17, P21, P22, P39, P40, P44, P45, P61, P62, P63 |
 
-## B. Panaudojimo atvejai ir aktoriai
-
-| # | Svarba | Atsakingas | Neatitikimas | Kur | Kaip elgtis dabar | Sprendimas |
-|---|:-:|---|---|---|---|---|
-| P1 | 🔴 | MM | **Registracijoje renkamas paskyros tipas (vadybininkas / klientas)** – bet kas gali susikurti vadybininko paskyrą, nors darbuotojus kuria vadybininkas (PA22). Be to, PA diagramoje „Registruotis“ priskirta *Vizitų naudotojui* (jau registruotiems Klientui ir Vadybininkui), o sekų diagramoje aktorius – *IS naudotojas* (įskaitant Meistrą). | `registruotis.png`, PA diagrama | Įgyvendinta kaip sekų diagramoje. | Komandai nuspręsti, ar riboti vadybininko registraciją. |
-| P2 | 🟠 | MM | „Peržiūrėti sąskaitą“ PA diagramoje – *Vizitų naudotojas* (Klientas + Vadybininkas), sekų diagramoje – tik *Vadybininkas*. | PA diagrama vs `perziureti_saskaita.png` | Leidžiama abiem (klientas turi matyti sąskaitą, kad galėtų apmokėti). | |
-| P19 | 🟠 | MM | „Prognozuoti dalies poreikį“: sekų diagramoje inicijuoja tik *Laikmatis*, analizės klasių diagramoje yra ir *Vadybininkas* → Dalių sąrašo langas → Prognozavimo valdiklis; PA diagramoje ryšys su Vadybininku neaiškus. | PA diagrama, `prognozuoti_dalies_poreiki.png` (sekų ir analizės) | Paleidžia tik Laikmatis; Vadybininkas mato rezultatus Dalių sąrašo lange. | Įgyvendinta: rankinio paleidimo mygtuko nėra. |
-| P20 | 🟠 | VG | „Sukurti automobilį“ gali ir Vadybininkas (Vizitų naudotojas), bet nenurodyta, kuriam klientui automobilis priskiriamas (Klientas *valdo* Automobilis). | PA diagrama, `sukurti_automobili.png` | Vadybininkui reikės kliento pasirinkimo. | |
-| P21 | 🟡 | Visi | Funkcijų hierarchijoje yra funkcijos be atskiro PA: „Automobilio VIN patikrinimas išorinėje sistemoje“ (GŠ) – PA „Sukurti automobilį“ (VG) dalis; „El. laiškų siuntimas kliento informavimui“ (VG) – PA „Redaguoti užsakymą“ (GŠ) dalis. Atsakomybė persidengia. | `funkciju_hierarchija.png` vs PA diagrama | Įgyvendinti kaip PA dalis; susitarti, kas rašo kodą. | |
-| P22 | 🟡 | Visi | Pavadinimai nesutampa: „Automatinis mechaniko priskyrimas užsakymui“ ↔ „Priskirti meistrą užsakymui“, „Dalies įvedimas į dalių likučių sąrašą“ ↔ „Įvesti dalį“, „Dalies likučių peržiūra“ ↔ „Peržiūrėti dalies likutį“, „Registracija“ ↔ „Registruotis“. | funkcijų hierarchija vs PA diagrama | Laikoma tuo pačiu. | |
-
-## C. Sekų diagramos
-
-| # | Svarba | Atsakingas | Neatitikimas | Kur | Kaip elgtis dabar | Sprendimas |
-|---|:-:|---|---|---|---|---|
-| P3 | 🔴 | MM | „Redaguoti sąskaitą“: **sargai sukeisti** – `[Sąskaita apmokėta]` → redagavimo forma, `[Sąskaita neapmokėta]` → „apmokėtos sąskaitos redaguoti negalima“. | `redaguoti_saskaita.png` | Redaguoti galima tik neapmokėtą. | Įgyvendinta: redaguoti galima tik neapmokėtą sąskaitą (`billing.views.invoice_edit`). |
-| P23 | 🟠 | MM | „Redaguoti sąskaitą“ sekų diagramoje **nėra Stripe**, nors PA diagramoje Stripe prijungtas, analizės klasėse yra „Stripe sąsaja“, o DSD siunčia naujus sąskaitos duomenis į Stripe. | `redaguoti_saskaita.png` vs PA, analizės klasės, DSD | Stripe atnaujinamas, jei sąskaitai jau sukurtas Stripe mokėjimas. | |
-| P24 | 🟠 | MM | „Registruotis“: „6: Išsaugoti duomenis“ nubraižyta prieš alt fragmentą – duomenys išsaugomi dar prieš patikrinant, ar jie teisingi ir ar paskyra neegzistuoja. | `registruotis.png` | Išsaugoma tik po sėkmingos patikros. | |
-| P25 | 🟠 | GŠ | „Redaguoti užsakymą“: el. laiškas klientui siunčiamas (5) **prieš** išsaugant duomenis (6) – jei išsaugoti nepavyks, laiškas jau išsiųstas. | `redaguoti_uzsakyma.png` | Siųsti po sėkmingo išsaugojimo. | |
-| P26 | 🟠 | LD | „Apmokėti sąskaitą“: nėra žingsnio „sukurti Mokėjimas įrašą“, nors DSD rašo į Mokėjimas, o analizės klasėse yra esybė Mokėjimas. | `apmoketi_saskaita.png` vs DSD, analizės klasės | Sėkmingo mokėjimo metu kurti `Mokejimas`. | |
-| P6 | 🟠 | MM | „Prognozuoti dalies poreikį“: alt / opt sargų užrašai persidengę („[pakanka istorinių duomenų]“ ir „[likutis mažesnis už prognozuojamą poreikį]“ suklijuoti), neaišku, kur baigiasi fragmentai; „Sukurti pranešimą vadybininkui“ neturi jokio išvesties kanalo (nei esybės, nei DSD srauto). | `prognozuoti_dalies_poreiki.png` | Logika pagal `02_...` PA12; pranešimas rodomas Dalių sąrašo lange. | Įgyvendinta pagal `02_...` PA12 (`apps/inventory/prognozavimas.py`). |
-| P7 | 🟠 | VG | „Sukurti automobilį“: naudotojas įveda **tik VIN** (duomenis grąžina VIN sistema), o DSD – „Automobilio duomenys, VIN“. | `sukurti_automobili.png` vs DSD | VIN privalomas, kiti laukai – iš VIN sistemos arba įvedami. | |
-| P27 | 🟡 | LD | „Sukurti vizitą“, „Redaguoti vizitą“: alt turi tik „laikas laisvas / užimtas“ – nėra šakos neteisingiems duomenims; patikra pavadinta „Peržiūrėti įvestus duomenis“. | `sukurti_vizita.png`, `redaguoti_vizita.png` | Tikrinti ir duomenis, ir laiką. | |
-| P28 | 🟡 | KP | „Peržiūrėti darbuotoją“: opt [nori ieškoti] viduje žinutė „3: Pasirinkti darbuotoją“ (turėtų būti „Įvesti paieškos kriterijus“), grįžtamoji žinutė „8: Patikrinti darbuotojo duomenis“ (turėtų būti „Pateikti darbuotojo duomenis“). | `perziureti_darbuotoja.png` | Pagal prasmę. | |
-| P29 | 🟡 | GŠ | „Sukurti paslaugą“: grįžtamoji žinutė „6“ nubraižyta virš alt sargo. | `sukurti_paslauga.png` | – | |
-
-## D. Analizės klasių diagramos
-
-| # | Svarba | Atsakingas | Neatitikimas | Kur | Kaip elgtis dabar | Sprendimas |
-|---|:-:|---|---|---|---|---|
-| P30 | 🟠 | MM, LD, VG | **Nėra analizės klasių diagramų** 9 PA: Registruotis (MM), Peržiūrėti sąskaitą (MM), Redaguoti paskyrą, Šalinti paskyrą, Sukurti / Peržiūrėti / Redaguoti vizitą (LD), Sukurti automobilį, Peržiūrėti automobilį (VG). | `analizes_klasiu_diagramos/` | Langus imti iš navigavimo plano. | |
-| P9 | 🟠 | KP | „Prisijungti“: yra „Darbuotojų sąrašo langas“ ir esybė „Klientas“ (turėtų būti Naudotojas, o po prisijungimo – Pagrindinis langas). | `analizes_klasiu_diagramos/prisijungti.png` | Tikrinamas Naudotojas, po prisijungimo – Pagrindinis langas. | |
-| P31 | 🟠 | LD | „Apmokėti sąskaitą“: nėra „Stripe sąsajos“ ir Stripe aktoriaus, nors PA ir sekų diagramose Stripe yra. | `analizes_klasiu_diagramos/apmoketi_saskaita.png` | Stripe kvietimai per `apps/billing/stripe_client.py`. | |
-| P32 | 🟠 | MM | „Sukurti sąskaitą“: Sąskaitos valdiklis jungiasi tik su Sąskaita, nors sekų diagramoje rodomas užsakymų sąrašas ir forma su užsakymo duomenimis (reikia esybės Užsakymas). | `analizes_klasiu_diagramos/sukurti_saskaita.png` | Valdiklis skaito ir Užsakymą. | |
-| P33 | 🟠 | KP | „Sukurti užsakymą“: valdiklis jungiasi su Automobilis, Paslauga, Užsakymas, bet ne su **Dalis** (sekų diagramoje renkamos dalys) ir ne su **Vizitas** (P4). | `analizes_klasiu_diagramos/sukurti_uzsakyma.png` | Žr. P4, P5. | |
-| P34 | 🟠 | KP | „Sukurti darbuotoją“: tik esybė Meistras (DSD rašo ir į Naudotojas), vadybininko sukurti neįmanoma. „Redaguoti darbuotoją“: nėra nė vienos esybės. | `sukurti_darbuotoja.png`, `redaguoti_darbuotoja.png` | Rašyti į Naudotojas + Meistras / Vadybininkas. | |
-
-## E. Duomenų srautų diagramos
-
-| # | Svarba | Atsakingas | Neatitikimas | Kur | Kaip elgtis dabar | Sprendimas |
-|---|:-:|---|---|---|---|---|
-| P35 | 🟠 | MM | Asmeninėje DSD prognozė rašoma į **Dalis** („Dalies poreikio prognozė“), saugyklos „Dalies prognozė“ nėra; posistemės DSD – rašoma į **Dalies prognozė**. | `martyno_duomenu_srautu_diagrama.png` vs `automatiniu_funkciju_ir_kliento_posisteme.png` | Rašoma į abi (`DaliesPrognoze` + `Dalis.prognozuojamas_poreikis`). | |
-| P36 | 🟠 | MM | Posistemės DSD srautas „Prognozuojamas kiekis“ nubrėžtas tarp prognozavimo ir saugyklos **Užsakymas** – prognozė į užsakymus nerašoma (turėtų būti tik „Užsakymų istorija“ iš Užsakymas). | `automatiniu_funkciju_ir_kliento_posisteme.png` | Iš Užsakymas tik skaitoma istorija. | |
-| P37 | 🟠 | LD | Asmeninėje DSD „Sąskaitos apmokėjimas“ nerašo į **Mokėjimas**, posistemės DSD – rašo. | `luko_duomenu_srautu_diagrama.png` vs posistemės DSD | Rašyti į Mokėjimas. | |
-| P38 | 🟠 | VG | Asmeninėje DSD „Automobilio sukūrimas“ nėra **VIN išorinės sistemos**, posistemės DSD – yra. | `viltes_duomenu_srautu_diagrama.png` vs `vizitu_ir_is_naudotojo_posisteme.png` | VIN tikrinamas. | |
-| P39 | 🟠 | VG, GŠ | Laiškas klientui nubrėžtas dukart: atskiras procesas „El. laiškų siuntimas kliento informavimui“ (Užsakymas → El. pašto serveris, VG DSD) ir srautas iš „Užsakymo redagavimas“ (darbuotojo posistemės DSD). Gusto asmeninėje DSD „Užsakymo redagavimas“ laiško nesiunčia. | `viltes_…`, `gusto_…`, `darbuotoju_posisteme.png` | Laiškas siunčiamas kaip „Redaguoti užsakymą“ dalis. | |
-| P40 | 🟡 | Visi | DSD saugyklos – Naudotojas ir Meistras, bet ne Klientas / Vadybininkas, nors tai atskiros esybės (pvz. Registracija rašo tik į Naudotojas, nors klientui privalomas adresas). | visos DSD | Rašyti ir į profilio esybę. | |
-| P41 | 🟡 | LD | „Vizito sukūrimas“ neskaito Automobilis ir Klientas, nors vizitas privalomai su jais susietas. | vizitų DSD | Skaityti. | |
-
-## F. Navigavimo planas
-
-| # | Svarba | Atsakingas | Neatitikimas | Kur | Kaip elgtis dabar | Sprendimas |
-|---|:-:|---|---|---|---|---|
-| P42 | 🟠 | Visi | „Sukurti sąskaitą“ sekų diagramoje prasideda užsakymų sąrašu, bet navigavimo plane iš Sąskaitos kūrimo lango užsakymų pasirinkimo nėra (ir nėra perėjimo Užsakymo peržiūra → Sąskaitos kūrimas). | `naudotojo_sasajos_navigavimo_planas.png` vs `sukurti_saskaita.png` | Užsakymų pasirinkimas – Sąskaitos kūrimo lango dalis. | |
-| P43 | 🟠 | Visi | Galimai nepasiekiamas „Vizito redagavimo langas“ – rodyklė eina iš jo į Vizito peržiūros langą, o ne atvirkščiai (patikrinti MagicDraw'e). | navigavimo planas | Vizito peržiūra → redagavimas. | |
-| P44 | 🟡 | Visi | Rašybos klaidos: „Nadotojo peržiūros langas“, „Paslagų kūrimo langas“; „Užsakymų redagavimo langas“ (dgs.) vs kiti vienaskaita. | navigavimo planas | – | |
-| P45 | 🟡 | Visi | Kryžminiai perėjimai, kurių reikia PA eigai, nenubrėžti: Vizito peržiūra → Užsakymo kūrimas (užsakymas kuriamas iš vizito, P4), Automobilio peržiūra → Vizito kūrimas. | navigavimo planas | Leidžiami tik jei atitinka PA eigą; pažymėti komentaru. | |
+Atšaukti (❎): P30, P36, P43 – žr. [skyriaus pabaigą](#atšaukti-punktai).
 
 ---
 
-## Svarbiausia komandai aptarti
+## Martynas Matutis
 
-1. **P5** – esybių diagramoje pridėti Užsakymas–Dalis ryšį (UžsakymoDalis su kiekiu).
-2. **P4** – ar užsakymas kuriamas iš vizito (ERD), ar renkant automobilį (sekų diagrama).
-3. **P1** – ar leisti registruotis vadybininku.
-4. **P3, P23, P24, P25** – pataisyti sekų diagramas (sukeisti sargai, trūksta Stripe, išsaugojimo / laiško tvarka).
-5. **P30** – nubraižyti trūkstamas 9 analizės klasių diagramas.
-6. **P35–P39** – suvienodinti asmenines ir posistemių DSD.
+Atsakomybė: PA „Registruotis“, „Peržiūrėti sąskaitą“, „Sukurti sąskaitą“, „Redaguoti sąskaitą“,
+„Peržiūrėti dalies likutį“, „Prognozuoti dalies poreikį“; esybės Klientas, Sąskaita, Dalies prognozė;
+„Martyno duomenų srautų diagrama“.
+
+### P1 🔴 Registracijoje galima pasirinkti „vadybininko“ paskyrą
+- **Kas negerai:** sekų diagramoje „Registruotis“ yra žingsnis *„Pasirinkti paskyros tipą (vadybininkas / klientas)“*.
+  Vadinasi, bet kas iš interneto gali susikurti vadybininko paskyrą ir matyti visų klientų duomenis, nors
+  darbuotojus turėtų kurti vadybininkas (PA „Sukurti darbuotoją“). Be to, aktoriai nesutampa: PA diagramoje
+  „Registruotis“ priskirta *Vizitų naudotojui* (tai jau prisiregistravę Klientas ir Vadybininkas), o sekų
+  diagramoje gyvavimo linija – *IS naudotojas* (į jį įeina ir Meistras).
+- **Kur:** sekų diagrama „Registruotis“; PA diagrama.
+- **Kaip pataisyti diagramą:** komandai nuspręsti. Rekomenduojama: pašalinti tipo pasirinkimą (registruojasi tik
+  klientai), sekų diagramoje palikti aktorių „IS naudotojas“ arba sukurti aktorių „Neregistruotas naudotojas“.
+- **Kaip elgtis kode:** įgyvendinta kaip sekų diagramoje (tipo pasirinkimas yra).
+- **Būsena:** laukia komandos sprendimo.
+
+### P24 🟠 „Registruotis“: duomenys išsaugomi prieš patikrą
+- **Kas negerai:** žinutė *„Išsaugoti duomenis“* yra **prieš** `alt` fragmentą, tad pagal diagramą duomenys išsaugomi
+  net jei jie neteisingi ar paskyra jau egzistuoja.
+- **Kur:** sekų diagrama „Registruotis“.
+- **Kaip pataisyti diagramą:** perkelti „Išsaugoti duomenis“ į `alt` šaką *[duomenys teisingi ir el. paštas neužimtas]*,
+  prieš pranešimą apie sėkmę.
+- **Kaip elgtis kode:** išsaugoti tik po sėkmingos patikros. **Būsena:** įgyvendinta kode.
+
+### P46 🟡 Po registracijos – kuris langas?
+- **Kas negerai:** sekų diagramoje po sėkmės rodomas tik pranešimas; analizės klasių diagramoje
+  *Registracijos valdiklis → Pagrindinis langas*; navigavimo plane Registracijos langas sujungtas tik su Prisijungimo langu.
+- **Kaip pataisyti diagramą:** navigavimo plane pridėti ryšį Registracijos langas – Pagrindinis langas; sekų
+  diagramoje prie sėkmės šakos pridėti „Pateikti pagrindinį langą“.
+- **Kaip elgtis kode:** po sėkmingos registracijos naudotojas prijungiamas, rodomas pranešimas ir Pagrindinis langas.
+  **Būsena:** įgyvendinta kode.
+
+### P2 🟠 „Peržiūrėti sąskaitą“: sekų diagramoje tik Vadybininkas
+- **Kas negerai:** PA diagramoje ir analizės klasių diagramoje aktorius – *Vizitų naudotojas* (Klientas + Vadybininkas),
+  o sekų diagramos gyvavimo linija – *Vadybininkas*. Klientas turi matyti sąskaitą, kad galėtų ją apmokėti.
+- **Kaip pataisyti diagramą:** sekų diagramoje gyvavimo liniją pakeisti į „Vizitų naudotojas“.
+- **Kaip elgtis kode:** leidžiama abiem; klientas mato tik savo sąskaitas. **Būsena:** įgyvendinta kode.
+
+### P47 🔴 „Sukurti sąskaitą“: sugadintas `alt` fragmentas
+- **Kas negerai:** modelyje šaka *[Duomenys neteisingi]* yra **tuščia**, o žinutės *„Sukurti sąskaitą“* ir
+  *„Pateikti klaidos pranešimą“* yra **už** `alt` ribų, po jo. Pagal diagramą sąskaita sukuriama ir klaidos
+  pranešimas rodomas visada. Taip pat nėra žingsnio „Patikrinti sąskaitos duomenis“.
+- **Kur:** sekų diagrama „Sukurti sąskaitą“.
+- **Kaip pataisyti diagramą:** po „Patvirtinti sąskaitos duomenis“ pridėti „Patikrinti sąskaitos duomenis“;
+  į *[Duomenys teisingi]* perkelti „Sukurti sąskaitą“ ir „Pateikti pranešimą apie sėkmingai sukurtą sąskaitą“;
+  į *[Duomenys neteisingi]* – „Pateikti klaidos pranešimą“. (Paveikslėlyje atrodo gerai, bet modelyje žinutės
+  nepriklauso fragmentui – reikia jas „įmesti“ į operandus.)
+- **Kaip elgtis kode:** sukurti tik po sėkmingos patikros. **Būsena:** įgyvendinta kode.
+
+### P48 🟡 Tuščia diagrama „Sukurti sąskaitą1“
+- **Kas negerai:** paketo „Vadybininko posistemė“ viduje yra tuščia sekų diagrama „Sukurti sąskaitą1“ (be gyvavimo linijų).
+- **Kaip pataisyti diagramą:** ištrinti.
+
+### P32 🟠 „Sukurti sąskaitą“: analizės ir DSD diagramose nėra Užsakymo
+- **Kas negerai:** sekų diagramoje sistema pateikia **užsakymų sąrašą** ir **formą su užsakymo duomenimis**, bet
+  analizės klasių diagramoje Sąskaitos valdiklis jungiasi tik su Sąskaita, o DSD procesas „Sąskaitos sukūrimas“
+  (Martyno ir Vadybininko posistemės) neskaito saugyklos Užsakymas. Navigavimo plane taip pat nėra kaip pasirinkti
+  užsakymą (žr. P45).
+- **Kaip pataisyti diagramą:** analizės diagramoje pridėti esybę Užsakymas prie Sąskaitos valdiklio; DSD pridėti
+  srautą *Užsakymas → Sąskaitos sukūrimas: „Užsakymo duomenys“*.
+- **Kaip elgtis kode:** valdiklis skaito užsakymus be sąskaitos; sumos imamos iš užsakymo. **Būsena:** įgyvendinta kode.
+
+### P3 🔴 „Redaguoti sąskaitą“: sukeisti sargai
+- **Kas negerai:** šaka *[Sąskaita apmokėta]* rodo redagavimo formą, o *[Sąskaita neapmokėta]* – pranešimą
+  „apmokėtos sąskaitos redaguoti negalima“. Turi būti atvirkščiai.
+- **Kaip pataisyti diagramą:** sukeisti sargų tekstus.
+- **Kaip elgtis kode:** redaguoti galima tik neapmokėtą sąskaitą. **Būsena:** įgyvendinta kode.
+
+### P49 🔴 „Redaguoti sąskaitą“: žinučių tvarka modelyje sugadinta
+- **Kas negerai:** modelyje *„Išsaugoti pakeitimus“* yra **po** vidinio `alt` (t.y. išsaugoma ir kai duomenys neteisingi,
+  ir po pranešimo apie sėkmę), o *„Pateikti pakeistus duomenis“* – pačiame diagramos gale, už išorinio `alt`.
+  Nėra žingsnio „Patikrinti duomenis“.
+- **Kaip pataisyti diagramą:** tvarka turi būti: Pasirinkti sąskaitą → `alt` [neapmokėta]: Pateikti redagavimo formą →
+  Pateikti pakeistus duomenis → Patikrinti duomenis → `alt` [teisingi]: Išsaugoti pakeitimus → (Stripe, žr. P23) →
+  Pranešimas apie sėkmę / [neteisingi]: Klaidos pranešimas; [apmokėta]: pranešimas, kad redaguoti negalima.
+- **Kaip elgtis kode:** kaip aprašyta aukščiau. **Būsena:** įgyvendinta kode.
+
+### P23 🟠 „Redaguoti sąskaitą“: sekų diagramoje nėra Stripe
+- **Kas negerai:** PA diagramoje Stripe prijungtas prie „Redaguoti sąskaitą“, analizės diagramoje yra *Stripe sąsaja*,
+  DSD siunčia *„Sąskaitos duomenys“* į Stripe, o sekų diagramoje Stripe gyvavimo linijos nėra.
+- **Kaip pataisyti diagramą:** pridėti gyvavimo liniją „Stripe“ ir žinutę „Atnaujinti mokėjimo duomenis“ po išsaugojimo.
+- **Kaip elgtis kode:** Stripe atnaujinamas, jei sąskaitai jau sukurtas Stripe mokėjimas (`stripe_mokejimo_id`);
+  Stripe klaida atšaukia pakeitimus. **Būsena:** įgyvendinta kode.
+
+### P6 🔴 „Prognozuoti dalies poreikį“: fragmentai sudėti ne ten
+- **Kas negerai:** modelyje:
+  - `opt` *[likutis mažesnis už prognozuojamą poreikį]* apgaubia žinutę *„Surinkti dalies sunaudojimo istoriją“*
+    (o turėtų – „Sukurti pranešimą vadybininkui“);
+  - *„Sukurti pranešimą vadybininkui“* ir *„Pažymėti, kad prognozei trūksta duomenų“* abi yra šakoje
+    *[pakanka istorinių duomenų]*;
+  - šaka *[nepakanka istorinių duomenų]* tuščia.
+- **Kaip pataisyti diagramą:** `loop` [kiekvienai daliai] → `alt`:
+  [pakanka]: Surinkti istoriją → Apskaičiuoti prognozę → Išsaugoti prognozę → `opt` [likutis < poreikis]: Sukurti pranešimą vadybininkui;
+  [nepakanka]: Pažymėti, kad prognozei trūksta duomenų.
+- **Kaip elgtis kode:** kaip aprašyta. **Būsena:** įgyvendinta (`apps/inventory/prognozavimas.py`).
+
+### P19 🟠 „Prognozuoti dalies poreikį“: ką daro Vadybininkas?
+- **Kas negerai:** PA diagramoje „Prognozuoti dalies poreikį“ susietas **ir su Laikmačiu, ir su Vadybininku**;
+  analizės diagramoje *Vadybininkas → Dalių sąrašo langas → Prognozavimo valdiklis*. Tačiau sekų diagramoje
+  yra tik Laikmatis, o DSD nėra jokio srauto su Vadybininku. Neaišku, ar vadybininkas pats paleidžia prognozavimą,
+  ar tik mato rezultatus.
+- **Kaip pataisyti diagramą:** pasirinkti vieną:
+  (a) vadybininkas tik mato rezultatus – DSD pridėti srautą *Dalies prognozė → Vadybininkas: „Prognozės ir pranešimai“*;
+  (b) vadybininkas gali paleisti rankiniu būdu – sekų diagramoje pridėti alternatyvų inicijavimą iš Vadybininko.
+- **Kaip elgtis kode:** šiuo metu (a): prognozuoja tik Laikmatis, vadybininkas Dalių sąrašo lange mato prognozes ir
+  pranešimus. Pasirinkus (b) – grąžinti mygtuką „Prognozuoti poreikį“.
+- **Būsena:** įgyvendintas (a), laukia patvirtinimo.
+
+### P35 🟠 Prognozė rašoma į skirtingas saugyklas
+- **Kas negerai:** „Martyno duomenų srautų diagramoje“ prognozė rašoma tik į **Dalis**; „Automatinių funkcijų ir kliento
+  posistemės“ DSD – į **Dalis** („Prognozuojamas kiekis“) **ir** į **Dalies prognozė** („Dalies poreikio prognozė“).
+- **Kaip pataisyti diagramą:** asmeninėje DSD pridėti saugyklą „Dalies prognozė“ ir srautą į ją (kaip posistemėje).
+- **Kaip elgtis kode:** rašoma į abi. **Būsena:** įgyvendinta kode.
+
+### P18 🟡 Kur pažymėti „prognozei trūksta duomenų“?
+- **Kas negerai:** sekų diagrama reikalauja pažymėti, kad prognozei trūksta duomenų, bet nei Dalis, nei Dalies prognozė
+  tam neturi atributo.
+- **Kaip pataisyti diagramą:** pvz. Dalies prognozė: `pakankaDuomenu : boolean` (arba aprašyti, kad `patikimumas = 0` reiškia tai).
+- **Kaip elgtis kode:** `DaliesPrognoze(kiekis=0, patikimumas=0)` = trūksta duomenų. **Būsena:** įgyvendinta kode.
+
+### P50 🟡 Klientas turi atributą `vardas`, kuris jau yra Naudotojas
+- **Kas negerai:** Klientas paveldi Naudotoją (kuriame yra `vardas`), bet Klientas dar turi savo `vardas : String`.
+- **Kaip pataisyti diagramą:** iš Kliento pašalinti `vardas`.
+- **Kaip elgtis kode:** naudojamas tik `User.first_name`. **Būsena:** kode problemos nėra.
+
+---
+
+## Kristupas Paulauskas
+
+Atsakomybė: PA „Prisijungti“, „Sukurti užsakymą“, „Priskirti meistrą užsakymui“, „Sukurti / Redaguoti / Peržiūrėti
+darbuotoją“; esybės Naudotojas, Meistras; „Kristupo duomenų srautų diagrama“.
+
+### P4 🔴 Užsakymas kuriamas iš automobilio ar iš vizito?
+- **Kas negerai:** sekų diagramoje „Sukurti užsakymą“ vadybininkas **renkasi automobilį**; DSD „Užsakymo sukūrimas“
+  skaito Automobilis; analizės diagramoje Užsakymų valdiklis jungiasi su Automobilis. Bet esybių modelyje Užsakymas
+  **neturi ryšio su Automobiliu** – jis privalomai ir unikaliai susietas su **Vizitu** (`susietas su`: Vizitas 1 — 0..1 Užsakymas).
+- **Kaip pataisyti diagramą (rekomenduojama):** sekų diagramoje „3: Pasirinkti automobilį“ → „3: Pasirinkti vizitą“;
+  DSD ir analizės diagramoje Automobilis pakeisti į Vizitas (automobilis žinomas per vizitą).
+  Alternatyva: esybių modelyje pridėti Užsakymas → Automobilis ir padaryti vizitą neprivalomu.
+- **Kaip elgtis kode:** užsakymas kuriamas iš vizito; `uzsakymas.automobilis` = `uzsakymas.vizitas.automobilis`.
+- **Būsena:** modelis kode atitinka rekomendaciją; laukia patvirtinimo.
+
+### P33 🟠 „Sukurti užsakymą“ analizės diagramoje nėra Dalis ir Vizitas
+- **Kas negerai:** sekų diagramoje renkamos dalys, bet Užsakymų valdiklis nesusietas su Dalis; nėra ir Vizito (žr. P4).
+- **Kaip pataisyti diagramą:** pridėti esybes Dalis ir Vizitas prie Užsakymų valdiklio.
+
+### P34 🟠 Darbuotojo kūrimas / redagavimas: vadybininko sukurti negalima
+- **Kas negerai:** sekų diagramose yra pareigų pasirinkimas („Kuriamas darbuotojas yra meistras“, „Pasirinkti naujas
+  darbuotojo pareigas“), bet: analizės diagramoje „Sukurti darbuotoją“ yra tik esybė Meistras; „Redaguoti darbuotoją“
+  analizės diagramoje **nėra nė vienos esybės**; DSD rašo tik į Naudotojas ir Meistras (nėra Vadybininkas).
+- **Kaip pataisyti diagramą:** prie Darbuotojų valdiklio pridėti Naudotojas, Meistras, Vadybininkas abiejose analizės
+  diagramose; DSD pridėti saugyklą Vadybininkas.
+- **Kaip elgtis kode:** kuriant/redaguojant leisti pasirinkti pareigas (Meistras / Vadybininkas) ir pildyti atitinkamus laukus.
+
+### P28 🟡 „Peržiūrėti darbuotoją“: neteisingi žinučių pavadinimai
+- **Kas negerai:** `opt` [nori ieškoti] viduje žinutė „Pasirinkti darbuotoją“ (turi būti „Įvesti paieškos kriterijus“);
+  šakoje [rasti] grįžtamoji žinutė „Patikrinti darbuotojo duomenis“ (turi būti „Pateikti darbuotojo duomenis“).
+- **Kaip pataisyti diagramą:** pervadinti žinutes.
+
+### P53 🟡 Dvi skirtingos „Priskirti meistrą užsakymui“ versijos
+- **Kas negerai:** pakete „3 Panaudojimo atvejai“ – detali versija (Atverti laisvų meistrų sąrašą → Pateikti sąrašą →
+  Pasirinkti laisvą meistrą), pakete „5 Analizės klasių diagramos“ – senesnė („Pasirinkti kitą meistrą“).
+- **Kaip pataisyti diagramą:** palikti vieną (detalią) – žr. P61.
+
+### P15 🟡 `Meistras.idarbinimoData` be NOT NULL apribojimo
+- **Kas negerai:** kitiems meistro atributams DDL turi CHECK, o `idarbinimoData` – ne.
+- **Kaip elgtis kode:** laikoma privaloma.
+
+### P14 🟡 Naudotojas turi ir `role`, ir `typeSelector`
+- **Kas negerai:** ta pati informacija (rolė) saugoma du kartus.
+- **Kaip elgtis kode:** rolė nustatoma pagal profilį (Klientas / Vadybininkas / Meistras).
+
+---
+
+## Lukas Dargevičius
+
+Atsakomybė: PA „Redaguoti paskyrą“, „Šalinti paskyrą“, „Sukurti / Peržiūrėti / Redaguoti vizitą“, „Apmokėti sąskaitą“;
+esybės Vadybininkas, Vizitas, Mokėjimas; „Luko duomenų srautų diagrama“.
+
+### P54 🟠 `Vizitas.laikas` tipas `date`
+- **Kas negerai:** `date` saugo tik datą – vizito laikas (pvz. 9:30) būtų prarastas.
+- **Kaip pataisyti diagramą:** `laikas : time` (arba sujungti `data` + `laikas` į vieną `timestamp`).
+- **Kaip elgtis kode:** `TimeField`. **Būsena:** įgyvendinta kode.
+
+### P10 🟠 Vizitas turi ir Klientą, ir Automobilį
+- **Kas negerai:** Vizitas susietas su Klientu („valdo“) ir su Automobiliu („turi“), nors automobilis jau priklauso klientui –
+  galima nesutaptis (vizito klientas ≠ automobilio savininkas). Klientą galima gauti per automobilį.
+- **Kaip pataisyti diagramą (rekomenduojama):** pašalinti ryšį Klientas — Vizitas.
+- **Kaip elgtis kode:** abu FK palikti, bet klientas visada = `automobilis.savininkas` (klientas renkasi tik savo automobilius).
+
+### P55 🟠 „Sukurti vizitą“: nėra Automobilio
+- **Kas negerai:** vizitas privalomai susietas su automobiliu, bet analizės diagramoje Vizitų valdiklis nesusietas su
+  Automobilis, o DSD „Vizito sukūrimas“ neskaito Automobilis.
+- **Kaip pataisyti diagramą:** pridėti esybę Automobilis (analizės) ir srautą *Automobilis → Vizito sukūrimas* (DSD).
+
+### P26 🟠 „Apmokėti sąskaitą“: nesukuriamas Mokėjimas
+- **Kas negerai:** sekų diagramoje po sėkmingo mokėjimo tik keičiama sąskaitos būsena; Mokėjimo įrašas nesukuriamas,
+  nors posistemės DSD rašo į Mokėjimas, o analizės diagramoje yra esybė Mokėjimas. Taip pat nenustatoma `apmokejimoData`.
+- **Kaip pataisyti diagramą:** šakoje [sėkmingas] pridėti „Sukurti mokėjimo įrašą“.
+- **Kaip elgtis kode:** po sėkmingo Stripe mokėjimo kurti `Mokejimas`, nustatyti `busena=apmoketa`, `apmokejimo_data`.
+
+### P31 🟠 „Apmokėti sąskaitą“ analizės diagramoje nėra Stripe
+- **Kas negerai:** PA ir sekų diagramose Stripe yra, analizės diagramoje – nėra nei aktoriaus Stripe, nei Stripe sąsajos
+  (pas „Redaguoti sąskaitą“ yra).
+- **Kaip pataisyti diagramą:** pridėti *Stripe sąsaja* (boundary) ↔ Sąskaitos valdiklis ir aktorių Stripe.
+- **Kaip elgtis kode:** Stripe kvietimai per `apps/billing/stripe_client.py`.
+
+### P37 🟠 Asmeninėje DSD nėra Mokėjimo
+- **Kas negerai:** „Luko duomenų srautų diagramoje“ „Sąskaitos apmokėjimas“ rašo tik į Sąskaita; posistemės DSD – ir į Mokėjimas.
+- **Kaip pataisyti diagramą:** pridėti saugyklą Mokėjimas ir srautą „Apmokėjimo duomenys“.
+
+### P27 🟡 „Sukurti / Redaguoti vizitą“: nėra šakos neteisingiems duomenims
+- **Kas negerai:** `alt` turi tik [Laikas laisvas] / [Laikas užimtas]; nėra šakos, kai duomenys neteisingi. Patikra pavadinta
+  „Peržiūrėti įvestus duomenis“.
+- **Kaip pataisyti diagramą:** pridėti šaką [Duomenys neteisingi]; žinutę pervadinti „Patikrinti įvestus duomenis“.
+
+### P56 🟡 Naudotojo veiksmai pažymėti kaip asinchroniniai signalai
+- **Kas negerai:** „Redaguoti paskyrą“, „Šalinti paskyrą“, „Sukurti / Peržiūrėti / Redaguoti vizitą“, „Apmokėti sąskaitą“
+  naudotojo žinutės (pvz. „Atidaryti …“) yra `asynchSignal`, kitų narių – `synchCall`.
+- **Kaip pataisyti diagramą:** suvienodinti (naudotojo užklausos – `synchCall`).
+
+---
+
+## Viltė Gluoksnytė
+
+Atsakomybė: PA „Peržiūrėti automobilį“, „Sukurti automobilį“, „Įvesti dalį“, „Redaguoti dalies likutį“;
+funkcija „El. laiškų siuntimas kliento informavimui“; esybės Automobilis, Dalis; „Viltės duomenų srautų diagrama“.
+
+### P7 🟠 „Sukurti automobilį“: ką įveda naudotojas?
+- **Kas negerai:** sekų diagramoje naudotojas įveda **tik VIN**, o duomenis grąžina VIN išorinė sistema; DSD – naudotojas
+  pateikia ir „Automobilio duomenys“, ir „VIN“.
+- **Kaip pataisyti diagramą:** suvienodinti (rekomenduojama: naudotojas įveda VIN + valstybinį Nr., kitus duomenis grąžina VIN sistema).
+- **Kaip elgtis kode:** VIN privalomas; kiti laukai pildomi iš VIN sistemos arba įvedami.
+
+### P38 🟠 Asmeninėje DSD nėra VIN išorinės sistemos
+- **Kas negerai:** „Viltės DSD“ procesas „Automobilio sukūrimas“ nesikreipia į VIN išorinę sistemą; posistemės DSD – kreipiasi.
+- **Kaip pataisyti diagramą:** pridėti išorinį subjektą „VIN išorinė sistema“ ir srautus *VIN* / *Automobilio duomenys*.
+
+### P20 🟠 Kuriam klientui priskiriamas vadybininko sukurtas automobilis?
+- **Kas negerai:** „Sukurti automobilį“ gali ir Vadybininkas (Vizitų naudotojas), bet automobilis privalo turėti klientą
+  (Klientas valdo Automobilis), o sekų diagramoje kliento pasirinkimo nėra.
+- **Kaip pataisyti diagramą:** pridėti `opt` [kuria vadybininkas]: „Pasirinkti klientą“.
+- **Kaip elgtis kode:** vadybininkui rodyti kliento pasirinkimą.
+
+### P58 🟡 Netinkami tipai: `Automobilis.pagaminimoMetai : date`, `Dalis.katalogoNr : int`
+- **Kas negerai:** metai – ne data; katalogo numeriai turi raidžių (pvz. „W712/95“).
+- **Kaip pataisyti diagramą:** `pagaminimoMetai : int`, `katalogoNr : String`.
+- **Kaip elgtis kode:** `pagaminimo_metai` – sveikas skaičius, neprivalomas; `katalogo_nr` – tekstas. **Būsena:** įgyvendinta kode.
+
+---
+
+## Gustas Šadbaras
+
+Atsakomybė: PA „Sukurti / Redaguoti / Peržiūrėti paslaugą“, „Peržiūrėti užsakymą“, „Redaguoti užsakymą“;
+funkcija „Automobilio VIN patikrinimas išorinėje sistemoje“; esybės Paslauga, Užsakymas; „Gusto duomenų srautų diagrama“.
+
+### P25 🟠 „Redaguoti užsakymą“: laiškas siunčiamas prieš išsaugojimą
+- **Kas negerai:** šakoje [Įvesti teisingi duomenys] pirma „Išsiųsti el. laišką klientui“, tik po to „išsaugoti naujus
+  užsakymo duomenis“. Jei išsaugoti nepavyks, klientas jau gavo laišką apie pakeitimą, kurio nėra.
+- **Kaip pataisyti diagramą:** sukeisti žinučių tvarką.
+- **Kaip elgtis kode:** laišką siųsti po sėkmingo išsaugojimo.
+
+### P29 🟡 „Sukurti paslaugą“: patikra pavadinta „Peržiūrėti įvestus duomenis“
+- **Kaip pataisyti diagramą:** pervadinti į „Patikrinti įvestus duomenis“ (kaip kitose diagramose).
+
+### P16 🟡 Paslaugos atributai DDL neprivalomi
+- **Kas negerai:** DDL leidžia NULL net `pavadinimas`, `kaina`, `trukmeValandomis`.
+- **Kaip elgtis kode:** pavadinimas, kaina, trukmė – privalomi.
+
+### P60 🟡 Langų pavadinimai
+- **Kas negerai:** „Paslagų kūrimo langas“ (rašybos klaida); „Paslaugų redagavimo langas“ (dgs.) vs „Paslaugos peržiūros langas“ (vns.);
+  „Užsakymų redagavimo langas“ (dgs.) vs „Užsakymo peržiūros langas“.
+- **Kaip pataisyti diagramą:** „Paslaugos kūrimo langas“, „Paslaugos redagavimo langas“, „Užsakymo redagavimo langas“.
+
+---
+
+## Bendri (visi arba keli nariai)
+
+### P5 🔴 Nėra ryšio Užsakymas ↔ Dalis (Kristupas, Martynas, esybių diagrama)
+- **Kas negerai:** „Sukurti užsakymą“ renka dalis, DSD „Užsakymo sukūrimas“ skaito Dalis, analizės diagramos
+  „Peržiūrėti / Redaguoti užsakymą“ jungiasi su Dalis, prognozavimas skaito „Užsakymų istoriją“ – bet esybių
+  diagramoje ir DB schemoje Užsakymas su Dalimi **nesusietas**. Nėra kur įrašyti, kokios dalys ir kiek panaudota.
+- **Kaip pataisyti diagramą:** asociacija Užsakymas `0..*` — naudoja — `0..*` Dalis su asociacijos klase
+  **UžsakymoDalis** (`kiekis : int`, `{kiekis >= 1}`); DDL lentelė `UzsakymoDalis(fk_Uzsakymas, fk_Dalis, kiekis)`.
+- **Kaip elgtis kode:** įgyvendinta `orders.UzsakymoDalis`. **Būsena:** laukia diagramos pataisymo.
+
+### P12 🟠 „valdo“ ryšių prasmė neaprašyta
+- **Kas negerai:** Vadybininkas „valdo“ Automobilis, Vizitas, Paslauga, Dalis, Užsakymas, Sąskaita, Meistras;
+  Meistras „valdo“ Dalis ir Užsakymas. Neaišku, ką tai reiškia (sukūrė? atsakingas?). `Automobilis.fk_Vadybininkas` ir
+  `Dalis.fk_Meistras` – NOT NULL, nors automobilį kuria ir klientas, o dalis su meistru nesusiejama jokiame PA.
+- **Kaip pataisyti diagramą:** pervadinti ryšius pagal prasmę („sukūrė“, „atsakingas už“) ir padaryti `0..1`, kur įrašą gali sukurti ne vadybininkas.
+- **Kaip elgtis kode:** FK neprivalomi, `editable=False`, nustatomi iš prisijungusio naudotojo; `Uzsakymas.vadybininkas`,
+  `Saskaita.vadybininkas`, `Uzsakymas.meistras` (kai priskirtas) – naudojami.
+
+### P11 🟠 Būsenų sąrašai neapibrėžti
+- **Kas negerai:** yra tik numatytosios reikšmės: Vizitas „Suplanuotas“, Užsakymas „Naujas“, Sąskaita „Neapmoketa“
+  (+ „Apmokėta“ sekų diagramoje). Kitos būsenos niekur neapibrėžtos.
+- **Kaip pataisyti diagramą:** sukurti enumeracijas (pvz. `VizitoBusena`, `UzsakymoBusena`, `SaskaitosBusena`) ir naudoti jas kaip tipus.
+- **Kaip elgtis kode:** Sąskaita – tik Neapmokėta/Apmokėta; kitos būsenos – suderinti.
+
+### P8 🟠 Netinkami tipai (bendras)
+- **Kas negerai:** pinigai – `float` (apvalinimo klaidos); `stripeMokejimoId : Integer`, `stripeId : int` (Stripe ID – tekstas `pi_…`).
+  Žr. ir P54 (Lukas), P58 (Viltė).
+- **Kaip pataisyti diagramą:** pinigams `decimal(10,2)`, Stripe ID – `String`.
+- **Kaip elgtis kode:** `DecimalField`, `CharField`. **Būsena:** įgyvendinta kode.
+
+### P17 🟡 Stripe ID saugomas dviejose vietose (Martynas, Lukas)
+- **Kas negerai:** `Sąskaita.stripeMokejimoId` ir `Mokėjimas.stripeId`.
+- **Kaip pataisyti diagramą:** palikti tik Mokėjime arba aprašyti skirtumą (pvz. sąskaitoje – PaymentIntent ID, mokėjime – Charge ID).
+
+### P13 🟠 DDL nevalidus SQL
+- **Kas negerai:** lentelių vardai „2 Esybių klasės.X“, FK stulpeliai be tipų, `typeSelector` be tipo, dalis FK be `CONSTRAINT`
+  (`Vizitas.fk_Klientas`, `Dalis.fk_Meistras`, `Automobilis.fk_Vadybininkas`, `UzsakymoPaslauga.fk_Uzsakymas`).
+- **Kaip pataisyti diagramą:** SQL diagramoje nustatyti schemą ir tipus FK stulpeliams, pergeneruoti DDL.
+- **Kaip elgtis kode:** DB kuria Django migracijos; DDL – tik nuoroda.
+
+### P39 🟠 Laiškas klientui nubrėžtas dukart (Viltė, Gustas)
+- **Kas negerai:** „Viltės DSD“ – atskiras procesas „El. laiškų siuntimas kliento informavimui“ (be srauto iš Užsakymo – tik
+  asociacija); „Darbuotojo posistemės“ DSD – laišką siunčia „Užsakymo redagavimas“ (Gusto); „Gusto DSD“ laiško nėra.
+  Funkcijų hierarchijoje tai atskira Viltės funkcija, PA diagramoje – „Redaguoti užsakymą“ dalis.
+- **Kaip pataisyti diagramą:** susitarti: laišką siunčia „Užsakymo redagavimas“ (Gustas), o Viltės funkcija – jo
+  pagalbinis procesas; DSD pridėti srautą *Užsakymas → El. laiškų siuntimas: „Užsakymo duomenys“*.
+- **Kaip elgtis kode:** laiškas siunčiamas kaip „Redaguoti užsakymą“ dalis (siūloma vieta: `apps/orders/notifications.py`).
+
+### P21 🟡 Funkcijos be atskiro PA (Viltė, Gustas)
+- **Kas negerai:** „Automobilio VIN patikrinimas išorinėje sistemoje“ (Gustas) – tai PA „Sukurti automobilį“ (Viltė) dalis;
+  „El. laiškų siuntimas kliento informavimui“ (Viltė) – PA „Redaguoti užsakymą“ (Gustas) dalis.
+- **Kaip elgtis kode:** VIN tikrinimo klientas (siūloma vieta: `apps/vehicles/vin_client.py`, Gustas) kviečiamas iš Viltės „Sukurti automobilį“.
+
+### P22 🟡 Funkcijų ir PA pavadinimai nesutampa
+- „Automatinis mechaniko priskyrimas užsakymui“ ↔ „Priskirti meistrą užsakymui“; „Dalies įvedimas į dalių likučių sąrašą“ ↔
+  „Įvesti dalį“; „Dalies likučių peržiūra“ ↔ „Peržiūrėti dalies likutį“; „Registracija“ ↔ „Registruotis“. Laikoma tuo pačiu.
+
+### P9 🟠 Likę šabloniniai elementai (kurso pavyzdys „Informacinė sistema A“)
+- **Kas negerai:** modelyje liko kurso šablono elementai:
+  - analizės diagrama **„PA Prisijungti“** (paketas „Informacinė sistema "A"/Posistemė A“) su esybe Klientas ir
+    „Darbuotojų sąrašo langu“ – tai **ne** projekto diagrama (tikroji „Prisijungti“ analizės diagrama teisinga);
+  - **„Sistemos architektūra“** – paketai „Posistemė A/B/C“, „Posistemės A langai“, „vaizdai“, klasės
+    „Administravimo langas“, „Valdiklis“, „Prisijungimo langas“, „Darbuotojų sąrašo langas“ – architektūra
+    nepritaikyta projektui (tik nukopijuotos esybės).
+- **Kaip pataisyti diagramą:** ištrinti „PA Prisijungti“ ir paketą „Informacinė sistema "A"“; „Sistemos architektūrą“
+  perdaryti: 4 posistemės (Vizitų ir IS naudotojo, Vadybininko, Darbuotojo, Automatinių funkcijų ir kliento), jų langai
+  ir valdikliai iš analizės diagramų, esybių paketas, išorinės sistemos (VIN, Stripe, El. paštas, Laikmatis).
+- **Kaip elgtis kode:** architektūra kode – Django programėlės `accounts`, `vehicles`, `services`, `orders`, `inventory`, `billing`, `main`.
+
+### P61 🟡 Sekų diagramos nukopijuotos du kartus
+- **Kas negerai:** visos 27 sekų diagramos yra ir pakete „3 Panaudojimo atvejai“, ir pakete „5 Analizės klasių diagramos“.
+  Kopijos identiškos, išskyrus „Priskirti meistrą užsakymui“ (P53). Taisant vieną kopiją, kita lieka sena.
+- **Kaip pataisyti diagramą:** ištrinti kopijas iš „5 Analizės klasių diagramos“ (palikti tik analizės klasių diagramas).
+
+### P40 🟡 DSD saugyklos – tik Naudotojas ir Meistras
+- **Kas negerai:** Registracija rašo tik į Naudotojas (nors klientui privalomas adresas – Klientas), Darbuotojo sukūrimas –
+  į Naudotojas ir Meistras (nėra Vadybininkas).
+- **Kaip pataisyti diagramą:** pridėti saugyklas Klientas ir Vadybininkas, kur jos rašomos.
+
+### P44 🟡 Rašybos klaidos langų pavadinimuose
+- „Nadotojo peržiūros langas“ (navigavimo plane ir analizės diagramose „Redaguoti / Šalinti paskyrą“), „Automobilų sąrašo
+  langas“ (navigavimo plane, „Sukurti / Peržiūrėti automobilį“), „Paslagų kūrimo langas“ (P60), sekų diagramose
+  „prisijungimmo“, „Pasirinti sąskaitą“, „pranęšimą“, „naudotoja“, „pranešima“.
+
+### P45 🟡 Navigavimo plane trūksta perėjimų, kurių reikia PA eigai
+- Sąskaitos kūrimo langas → užsakymų pasirinkimas (P32); Vizito peržiūros langas → Užsakymo kūrimo langas (P4);
+  Automobilio peržiūros langas → Vizito sukūrimo langas; Registracijos langas → Pagrindinis langas (P46).
+- **Kaip elgtis kode:** tokie perėjimai leidžiami, jei atitinka PA eigą; pažymėti komentaru.
+
+### P62 🟡 Funkcijų hierarchijoje maišoma notacija
+- **Kas negerai:** dalis ryšių – kompozicija (◆, pvz. „Darbų dalies valdymas“ → „Vizito sukūrimas“), dalis – paprasta asociacija.
+- **Kaip pataisyti diagramą:** visur naudoti tą patį ryšio tipą (kompoziciją).
+
+### P63 🟡 PNG eksportai pasenę
+- **Kas negerai:** `projektavimo_failai/*.png` ne visada atitinka modelį (pvz. `analizes_klasiu_diagramos/prisijungti.png` –
+  šabloninė „PA Prisijungti“ diagrama; analizės diagramų PNG yra tik 18 iš 27).
+- **Kaip pataisyti:** pergeneruoti visus PNG/SVG iš modelio. Programuojant remtis `.mdzip`.
+
+---
+
+## Atšaukti punktai
+
+Ankstesnėje (PNG pagrindu sudarytoje) versijoje buvę, bet modelyje nepasitvirtinę:
+
+| # | Buvo teigta | Iš tikrųjų |
+|---|---|---|
+| ❎ P30 | Trūksta 9 analizės klasių diagramų | Modelyje analizės diagramos yra **visiems 27 PA**; jos tiesiog nebuvo eksportuotos į PNG (P63). |
+| ❎ P36 | „Prognozuojamas kiekis“ rašomas į Užsakymą | Modelyje srautas eina **į Dalis**; iš Užsakymo tik skaitoma „Užsakymų istorija“. |
+| ❎ P43 | Vizito redagavimo langas gali būti nepasiekiamas | Navigavimo plane Vizito peržiūros ir Vizito redagavimo langai sujungti. |
+| ❎ P9 (sena) | „Prisijungti“ analizės diagramoje neteisingos esybės | Tai buvo šabloninė „PA Prisijungti“ diagrama; tikroji „Prisijungti“ teisinga (P9 dabar – apie šablono likučius). |
+| ❎ P41 | Vizito sukūrimas neskaito Automobilio | Sujungta su P55. |
+| ❎ P42 | Sąskaitos kūrimas – nėra užsakymų pasirinkimo navigacijoje | Sujungta su P32 ir P45. |

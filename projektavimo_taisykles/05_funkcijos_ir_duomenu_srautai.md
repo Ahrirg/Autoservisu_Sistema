@@ -1,89 +1,101 @@
 # 05. Funkcijų hierarchija ir duomenų srautai
 
-Šaltiniai: `funkciju_hierarchija.png`, `*_posisteme.png`, `*_duomenu_srautu_diagrama.png`.
+Šaltiniai: modelio „Funkcijų hierarchija“ (paketas „1 …“) ir duomenų srautų diagramos (paketas „4 Duomenų srautai“):
+5 asmeninės (Martyno, Kristupo, Luko, Viltės, Gusto) ir 4 posistemių (Vizitų ir IS naudotojo, Vadybininko,
+Darbuotojo, Automatinių funkcijų ir kliento).
 
-## Funkcijų hierarchija (su atsakingu komandos nariu)
+**Taisyklė:** tai **visas** sistemos funkcijų sąrašas. Funkcija, kurios čia nėra, nekuriama. Kode procesas skaito
+ir rašo tik tas saugyklas (esybes), kurios nurodytos jo srautuose.
+
+## Funkcijų hierarchija
 
 **Autoserviso valdymo sistema**
 
-1. **Naudotojų dalies valdymas**
-   - Registracija — Martynas
-   - Prisijungimas — Kristupas
-   - Darbuotojo sukūrimas — Kristupas
-   - Paskyros redagavimas — Lukas
-   - Paskyros šalinimas — Lukas
-   - Darbuotojo duomenų redagavimas — Kristupas
-   - Darbuotojo duomenų peržiūra — Kristupas
-   - El. laiškų siuntimas kliento informavimui — Viltė
-2. **Darbų dalies valdymas**
-   - Vizito sukūrimas / redagavimas / peržiūra — Lukas
-   - Užsakymo sukūrimas — Kristupas
-   - Užsakymo peržiūra / redagavimas — Gustas
-   - Paslaugos sukūrimas / redagavimas / peržiūra — Gustas
-   - Automatinis mechaniko priskyrimas užsakymui — Kristupas
-3. **Automobilių ir inventoriaus dalies valdymas**
-   - Dalies įvedimas į dalių likučių sąrašą — Viltė
-   - Dalies likučių peržiūra — Martynas
-   - Dalies likučio redagavimas — Viltė
-   - Dalies poreikio prognozavimas — Martynas
-   - Automobilio sukūrimas / peržiūra — Viltė
-   - Automobilio VIN patikrinimas išorinėje sistemoje — Gustas
-4. **Finansų dalies valdymas**
-   - Sąskaitos sukūrimas / peržiūra / redagavimas — Martynas
-   - Sąskaitos apmokėjimas — Lukas
+| Grupė | Funkcija | Atsakingas | Atitinka PA |
+|---|---|---|---|
+| Naudotojų dalies valdymas | Registracija | Martynas | Registruotis |
+| | Prisijungimas | Kristupas | Prisijungti |
+| | Darbuotojo sukūrimas | Kristupas | Sukurti darbuotoją |
+| | Paskyros redagavimas | Lukas | Redaguoti paskyrą |
+| | Paskyros šalinimas | Lukas | Šalinti paskyrą |
+| | Darbuotojo duomenų redagavimas | Kristupas | Redaguoti darbuotoją |
+| | Darbuotojo duomenų peržiūra | Kristupas | Peržiūrėti darbuotoją |
+| | El. laiškų siuntimas kliento informavimui | Viltė | (Redaguoti užsakymą dalis – P21, P39) |
+| Darbų dalies valdymas | Vizito sukūrimas / redagavimas / peržiūra | Lukas | Sukurti / Redaguoti / Peržiūrėti vizitą |
+| | Užsakymo sukūrimas | Kristupas | Sukurti užsakymą |
+| | Užsakymo peržiūra / redagavimas | Gustas | Peržiūrėti / Redaguoti užsakymą |
+| | Paslaugos sukūrimas / redagavimas / peržiūra | Gustas | Sukurti / Redaguoti / Peržiūrėti paslaugą |
+| | Automatinis mechaniko priskyrimas užsakymui | Kristupas | Priskirti meistrą užsakymui |
+| Automobilių ir inventoriaus dalies valdymas | Dalies įvedimas į dalių likučių sąrašą | Viltė | Įvesti dalį |
+| | Dalies likučių peržiūra | Martynas | Peržiūrėti dalies likutį |
+| | Dalies likučio redagavimas | Viltė | Redaguoti dalies likutį |
+| | Dalies poreikio prognozavimas | Martynas | Prognozuoti dalies poreikį |
+| | Automobilio sukūrimas / peržiūra | Viltė | Sukurti / Peržiūrėti automobilį |
+| | Automobilio VIN patikrinimas išorinėje sistemoje | Gustas | (Sukurti automobilį dalis – P21) |
+| Finansų dalies valdymas | Sąskaitos sukūrimas / peržiūra / redagavimas | Martynas | Sukurti / Peržiūrėti / Redaguoti sąskaitą |
+| | Sąskaitos apmokėjimas | Lukas | Apmokėti sąskaitą |
 
-Tai yra **visas** sistemos funkcijų sąrašas. Funkcija, kurios čia nėra, nekuriama.
+## Duomenų srautai pagal funkcijas
 
-## Duomenų srautai (kas iš kur skaito / kur rašo)
+Formatas: **skaito** (iš saugyklos / išorinio subjekto) · **rašo** (į saugyklą / išorinį subjektą). Duomenys – kabutėse.
+Kur asmeninė ir posistemės DSD skiriasi – nurodyta.
 
-Formatas: *išorinis subjektas* → **procesas** → duomenų saugykla (esybė).
+### Martynas Matutis
+| Funkcija | Skaito | Rašo / siunčia |
+|---|---|---|
+| Registracija | Vizitų naudotojas: „Naudotojo duomenys“ | Naudotojas: „Naudotojo duomenys“ (Klientas / Vadybininkas – P40) |
+| Sąskaitos peržiūra | Sąskaita: „Sąskaitos duomenys“ | Vizitų naudotojas: „Sąskaitos duomenys“ |
+| Sąskaitos sukūrimas | Vadybininkas: „Sąskaitos duomenys“ (+ Užsakymas – P32) | Sąskaita: „Sąskaitos duomenys“ |
+| Sąskaitos redagavimas | Sąskaita: „Pradiniai sąskaitos duomenys“; Vadybininkas: „Nauji sąskaitos duomenys“ | Sąskaita: „Nauji sąskaitos duomenys“; Vadybininkas: pradiniai; **Stripe**: „Sąskaitos duomenys“ |
+| Dalies likučių peržiūra | Dalis: „Dalies duomenys“ | Darbuotojas: „Dalies duomenys“ |
+| Dalies poreikio prognozavimas | **Laikmatis**: „Paleidimo signalas“; Dalis: „Dalies likučio duomenys“; Užsakymas: „Užsakymų istorija“ | Dalis: „Prognozuojamas kiekis“; **Dalies prognozė**: „Dalies poreikio prognozė“ (asmeninėje DSD – tik Dalis, P35) |
 
-### Vizitų ir IS naudotojo posistemė
-- IS naudotojas —Prisijungimo duomenys→ **Prisijungimas** ↔ Naudotojas; —Prisijungimo rezultatas→ IS naudotojas.
-- Automobilis —Automobilio duomenys→ **Automobilio peržiūra** → IS naudotojas.
-- Vizitų naudotojas —Automobilio duomenys, VIN→ **Automobilio sukūrimas** ↔ Automobilis;
-  **Automobilio sukūrimas** —VIN→ VIN išorinė sistema —Automobilio duomenys→ **Automobilio sukūrimas**.
-- **Vizito sukūrimas** ↔ Vizitas (Vizito duomenys). **Vizito redagavimas**: pradiniai ← Vizitas, nauji → Vizitas.
-  **Vizito peržiūra**: Vizitas → Vizitų naudotojas.
-- **Paskyros redagavimas**: pradiniai ← Naudotojas, nauji → Naudotojas. **Paskyros šalinimas** ↔ Naudotojas.
-- Vizitų naudotojas —Naudotojo duomenys→ **Registracija** → Naudotojas.
-- Sąskaita —Sąskaitos duomenys→ **Sąskaitos peržiūra** → Vizitų naudotojas.
+### Kristupas Paulauskas
+| Funkcija | Skaito | Rašo / siunčia |
+|---|---|---|
+| Prisijungimas | IS naudotojas: „Prisijungimo duomenys“; Naudotojas: „Naudotojo duomenys“ | IS naudotojas: „Prisijungimo rezultatas“ |
+| Užsakymo sukūrimas | Vadybininkas: „Užsakymo duomenys“; Automobilis, Paslauga, Dalis (+ Vizitas – P4) | Užsakymas: „Užsakymo duomenys“; Vadybininkas: „Užsakymo duomenys“ |
+| Automatinis mechaniko priskyrimas | Užsakymas: „Užsakymo duomenys“; Meistras: „Meistrų užimtumo duomenys“; Vadybininkas: „Pasirinktas meistras“ | Vadybininkas: „Siūlomas meistras“, „Laisvų meistrų sąrašas“, „Užsakymo duomenys“; Užsakymas: „Priskirto meistro duomenys“ |
+| Darbuotojo sukūrimas | Vadybininkas: „Darbuotojo duomenys“ | Naudotojas: „Naudotojo duomenys“; Meistras: „Meistro duomenys“ (Vadybininkas – P34) |
+| Darbuotojo duomenų redagavimas | Naudotojas, Meistras: pradiniai; Vadybininkas: „Nauji darbuotojo duomenys“ | Naudotojas, Meistras: nauji; Vadybininkas: „Pradiniai darbuotojo duomenys“ |
+| Darbuotojo duomenų peržiūra | Vadybininkas: „Paieškos kriterijai“, „Pasirinktas darbuotojas“; Naudotojas, Meistras | Vadybininkas: „Darbuotojų sąrašas“, „Darbuotojo duomenys“ |
 
-### Automatinių funkcijų ir kliento posistemė
-- Klientas —Apmokėjimo duomenys→ **Sąskaitos apmokėjimas** ↔ Sąskaita; → Mokėjimas; —Apmokėjimo duomenys→ Stripe.
-- Laikmatis —Paleidimo signalas→ **Dalies poreikio prognozavimas**;
-  ← Dalis (Dalies likučio duomenys), ← Užsakymas (Užsakymų istorija, Prognozuojamas kiekis),
-  → Dalies prognozė (Dalies poreikio prognozė), → Dalis.
+### Lukas Dargevičius
+| Funkcija | Skaito | Rašo / siunčia |
+|---|---|---|
+| Paskyros redagavimas | Naudotojas: pradiniai; Vizitų naudotojas: „Nauji paskyros duomenys“ | Naudotojas: nauji; Vizitų naudotojas: pradiniai |
+| Paskyros šalinimas | Vizitų naudotojas: „Paskyros duomenys“ | Naudotojas: „Paskyros duomenys“ (pašalinimas) |
+| Vizito sukūrimas | Vizitų naudotojas: „Vizito duomenys“ (+ Automobilis – P55) | Vizitas: „Vizito duomenys“ |
+| Vizito peržiūra | Vizitas: „Vizito duomenys“ | Vizitų naudotojas |
+| Vizito redagavimas | Vizitas: pradiniai; Vizitų naudotojas: nauji | Vizitas: nauji; Vizitų naudotojas: pradiniai |
+| Sąskaitos apmokėjimas | Klientas: „Apmokėjimo duomenys“ | Sąskaita; **Mokėjimas** (asmeninėje DSD nėra – P37); **Stripe**: „Apmokėjimo duomenys“ |
 
-### Vadybininko posistemė
-- Vadybininkas —Sąskaitos duomenys→ **Sąskaitos sukūrimas** ↔ Sąskaita.
-- **Sąskaitos redagavimas**: pradiniai ← Sąskaita → Vadybininkas; nauji Vadybininkas → Sąskaita ir → **Stripe**.
-- **Užsakymo sukūrimas**: Vadybininkas ↔ (Užsakymo duomenys); ← Automobilis, ← Paslauga, ← Dalis; → Užsakymas.
-- **Automatinis mechaniko priskyrimas**: ← Užsakymas (Užsakymo duomenys), ← Meistras (Meistrų užimtumo duomenys);
-  → Vadybininkas: Siūlomas meistras, Laisvų meistrų sąrašas; Vadybininkas → Pasirinktas meistras;
-  → Užsakymas (Priskirto meistro duomenys).
-- **Darbuotojo sukūrimas**: Vadybininkas → Nauji darbuotojo duomenys; → Naudotojas, → Meistras.
-- **Darbuotojo duomenų redagavimas**: pradiniai ← Naudotojas, Meistras; nauji → Naudotojas, Meistras.
-- **Darbuotojo duomenų peržiūra**: Vadybininkas → Paieškos kriterijai, Pasirinktas darbuotojas;
-  ← Naudotojas, Meistras; → Darbuotojų sąrašas, Darbuotojo duomenys.
-- Vadybininkas —Dalies duomenys→ **Dalies įvedimas į dalių likučių sąrašą** ↔ Dalis.
-- **Paslaugos peržiūra / redagavimas / sukūrimas** ↔ Paslauga.
+### Viltė Gluoksnytė
+| Funkcija | Skaito | Rašo / siunčia |
+|---|---|---|
+| Automobilio sukūrimas | Vizitų naudotojas: „Automobilio duomenys“, „VIN“; **VIN išorinė sistema**: „Automobilio duomenys“ (asmeninėje DSD nėra – P38) | Automobilis; VIN išorinė sistema: „VIN“ |
+| Automobilio peržiūra | Automobilis: „Automobilio duomenys“ | IS naudotojas |
+| Dalies įvedimas | Vadybininkas: „Dalies duomenys“ | Dalis |
+| Dalies likučio redagavimas | Dalis: pradiniai; Darbuotojas: „Nauji dalies duomenys“ | Dalis: nauji; Darbuotojas: pradiniai |
+| El. laiškų siuntimas kliento informavimui | Užsakymas (asociacija be srauto – P39) | **El. pašto serveris**: „Pranešimo laiškas“ |
 
-### Darbuotojo posistemė
-- Dalis —Dalies duomenys→ **Dalies likučių peržiūra** → Darbuotojas.
-- **Dalies likučio redagavimas**: pradiniai ← Dalis, nauji → Dalis.
-- Užsakymas → **Užsakymo peržiūra** → Darbuotojas.
-- **Užsakymo redagavimas**: pradiniai ← Užsakymas, nauji → Užsakymas; —Pranešimo laiškas→ El. pašto serveris.
-- Užsakymas → **El. laiškų siuntimas kliento informavimui** —Pranešimo laiškas→ El. pašto serveris.
+### Gustas Šadbaras
+| Funkcija | Skaito | Rašo / siunčia |
+|---|---|---|
+| Paslaugos sukūrimas | Vadybininkas: „Paslaugos duomenys“ | Paslauga |
+| Paslaugos redagavimas | Paslauga: pradiniai; Vadybininkas: nauji | Paslauga: nauji; Vadybininkas: pradiniai |
+| Paslaugos peržiūra | Paslauga | Vadybininkas |
+| Užsakymo peržiūra | Užsakymas: „Užsakymo duomenys“ | Darbuotojas |
+| Užsakymo redagavimas | Užsakymas: pradiniai; Darbuotojas: „Nauji užsakymo duomenys“ | Užsakymas: nauji; Darbuotojas: pradiniai; **El. pašto serveris**: „Pranešimo laiškas“ (tik posistemės DSD – P39) |
+| Automobilio VIN patikrinimas | – (DSD procese „Automobilio sukūrimas“) | – |
 
 ## Išorinių sistemų integracijos (vienintelės leidžiamos)
 
-| Sistema | Kada kviečiama | Ką siunčia / gauna |
-|---|---|---|
-| VIN išorinė sistema | PA9 pateikus automobilio formą | siunčia VIN, gauna automobilio duomenis arba klaidą |
-| Stripe | PA11 (lėšų nurašymas), PA14 (sąskaitos duomenų atnaujinimas) | mokėjimo duomenys / patvirtinimas arba klaida |
-| El. pašto serveris | PA26 po sėkmingos užsakymo redagavimo validacijos | pranešimo laiškas klientui (automobilio savininkui) |
-| Laikmatis | kas savaitę | paleidimo signalas PA12 (Django: management command + cron / scheduler) |
+| Sistema | Kada kviečiama | Ką siunčia / gauna | Atsakingas | Kodas |
+|---|---|---|---|---|
+| VIN išorinė sistema | „Sukurti automobilį“ pateikus formą | VIN → automobilio duomenys arba klaida | Viltė + Gustas | siūloma `apps/vehicles/vin_client.py` |
+| Stripe | „Apmokėti sąskaitą“ (lėšų nurašymas), „Redaguoti sąskaitą“ (sumos atnaujinimas) | mokėjimo duomenys → patvirtinimas / klaida | Lukas, Martynas | `apps/billing/stripe_client.py` |
+| El. pašto serveris | „Redaguoti užsakymą“ po sėkmingo išsaugojimo | pranešimo laiškas automobilio savininkui | Gustas + Viltė | siūloma `apps/orders/notifications.py`; SMTP per `EMAIL_HOST` |
+| Laikmatis | kas savaitę | paleidimo signalas prognozavimui | Martynas | `manage.py prognozuoti_dalis --laikmatis` (compose `laikmatis`) |
 
-Integracijas kapsuliuoti atskiruose moduliuose (pvz. `apps/vehicles/vin_client.py`, `apps/billing/stripe_client.py`,
-`apps/orders/notifications.py`), kad juos būtų galima pakeisti netikrais (mock) testuose.
+Integracijas kapsuliuoti atskiruose moduliuose, kad testuose jas būtų galima pakeisti netikromis (mock).

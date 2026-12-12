@@ -1,54 +1,63 @@
 # Projektavimo taisyklės (LLM ir programuotojams)
 
-Šis aplankas yra **vienintelis šaltinis**, kurį reikia skaityti prieš rašant ar keičiant kodą
-Autoserviso valdymo sistemoje. Jis aprašo, ką komanda suprojektavo MagicDraw
-(`projektavimo_failai/` diagramos ir `DB/script.ddl`). Programuojant **negalima išeiti už šių ribų**.
+Šis aplankas – **vienintelis šaltinis**, kurį reikia perskaityti prieš rašant ar keičiant kodą
+Autoserviso valdymo sistemoje. Jame aprašyta, ką komanda suprojektavo MagicDraw'e, ir **programuojant
+negalima išeiti už šių ribų**.
 
-Modulis: *Informacinių sistemų pagrindai* (KTU). Komanda ir spalvos diagramose:
-Martynas Matutis (žalia), Viltė Gluoksnytė (violetinė), Kristupas Paulauskas (geltona),
-Lukas Dargevičius (rožinė), Gustas Šadbaras (žydra).
+Modulis: *Informacinių sistemų pagrindai* (KTU).
+Projekto modelis: `projektavimo_failai/KMEM 01_Autoservisų sistema.mdzip` (tikslus šaltinis; PNG paveikslėliai gali būti pasenę).
+
+## Komanda ir atsakomybės
+
+Kiekvienas narys diagramose žymimas savo spalva. Kodą rašo ir už jį atsako tas, kieno PA.
+
+| Narys | Spalva | Panaudojimo atvejai | Esybės | Kode (programėlės / failai) |
+|---|---|---|---|---|
+| **Martynas Matutis** | žalia | Registruotis; Peržiūrėti / Sukurti / Redaguoti sąskaitą; Peržiūrėti dalies likutį; Prognozuoti dalies poreikį | Klientas, Sąskaita, Dalies prognozė | `accounts` (registracija), `billing` (išskyrus apmokėjimą), `inventory` (sąrašas, peržiūra, prognozavimas) |
+| **Kristupas Paulauskas** | geltona | Prisijungti; Sukurti užsakymą; Priskirti meistrą užsakymui; Sukurti / Redaguoti / Peržiūrėti darbuotoją | Naudotojas, Meistras | `accounts` (prisijungimas, darbuotojai), `orders` (kūrimas, priskyrimas) |
+| **Lukas Dargevičius** | rožinė | Redaguoti / Šalinti paskyrą; Sukurti / Peržiūrėti / Redaguoti vizitą; Apmokėti sąskaitą | Vadybininkas, Vizitas, Mokėjimas | `accounts` (paskyra), `vehicles` (vizitai), `billing` (apmokėjimas, Stripe) |
+| **Viltė Gluoksnytė** | violetinė | Peržiūrėti / Sukurti automobilį; Įvesti dalį; Redaguoti dalies likutį (+ el. laiškų siuntimas) | Automobilis, Dalis | `vehicles` (automobiliai), `inventory` (įvedimas, redagavimas) |
+| **Gustas Šadbaras** | žydra | Sukurti / Redaguoti / Peržiūrėti paslaugą; Peržiūrėti / Redaguoti užsakymą (+ VIN patikrinimas) | Paslauga, Užsakymas | `services`, `orders` (peržiūra, redagavimas, el. laiškas) |
+
+Bendri: navigavimo planas, pagrindinis langas, `main` programėlė, nustatymai, Docker.
 
 ## Failai
 
-| Failas | Kas jame |
-|---|---|
-| `01_aktoriai_ir_teises.md` | Aktoriai, jų paveldėjimas ir **teisių matrica** (kas ką gali daryti) |
-| `02_panaudojimo_atvejai.md` | Visi 27 panaudojimo atvejai (PA) su žingsniais, alternatyvomis, langais, esybėmis |
-| `03_duomenu_modelis.md` | Esybės, atributai, tipai, privalomumas, numatytosios reikšmės, ryšiai ir kardinalumai |
-| `04_langai_ir_navigacija.md` | Visi langai (boundary), navigacijos planas, analizės klasės (langas → valdiklis → esybė) |
-| `05_funkcijos_ir_duomenu_srautai.md` | Funkcijų hierarchija ir duomenų srautų diagramos (DSD), išorinės sistemos |
-| `06_projekto_priestaravimai.md` | Vietos, kur pačios diagramos viena kitai prieštarauja, ir kaip elgtis |
-| `PROTOTIPO_PAZEIDIMAI.md` | Esamo front-end prototipo nukrypimai nuo projekto (ką taisyti) |
+| Failas | Kas jame | Kada skaityti |
+|---|---|---|
+| `01_aktoriai_ir_teises.md` | Rolės, aktorių hierarchija, **teisių matrica**, meniu | prieš kuriant view / mygtuką |
+| `02_panaudojimo_atvejai.md` | Visi 27 PA **pagal narius**: eiga, alternatyvos, langai, valdikliai, esybės, srautai, kodo būsena | prieš įgyvendinant bet kurį PA |
+| `03_duomenu_modelis.md` | Esybės, atributai, privalomumas, ryšiai, Django atitikmenys | prieš keičiant modelius |
+| `04_langai_ir_navigacija.md` | Langai → URL, navigavimo plano ryšiai, valdikliai | prieš kuriant puslapį / nuorodą |
+| `05_funkcijos_ir_duomenu_srautai.md` | Funkcijų hierarchija, ką kiekviena funkcija skaito / rašo, išorinės sistemos | prieš rašant verslo logiką |
+| `06_projekto_priestaravimai.md` | **Auditas**: diagramų klaidos ir prieštaravimai **pagal narius** – ką taisyti MagicDraw'e ir kaip elgtis kode | kai diagrama atrodo nelogiška |
+| `PROTOTIPO_PAZEIDIMAI.md` | Kodo nukrypimai nuo projekto **pagal narius** ir jų būsena | prieš pradedant savo dalį |
 
 ## Auksinės taisyklės
 
-1. **Nekurk funkcijų, kurių nėra projekte.** Kiekvienas mygtukas, URL, view, forma, modelio laukas
-   ar šoninis efektas turi atsekti į konkretų PA (`02_...`), esybės atributą (`03_...`) arba langą (`04_...`).
-   Jei negali nurodyti šaltinio – nedaryk. Pavyzdžiai, ko **nėra** projekte: PDF sąskaitos,
-   slaptažodžio atkūrimas, el. pašto patvirtinimas registruojantis, vizito atšaukimo mygtukas,
-   paslaugos/automobilio/dalies šalinimas, automobilio redagavimas, užsakymas iš tiekėjo,
-   rankinis „Informuoti klientą“ mygtukas, administratoriaus rolė.
-2. **Laikykis teisių matricos.** Rolė gali matyti/naudoti tik tuos PA, kurie jai priskirti
-   (`01_aktoriai_ir_teises.md`). Nepridėk teisių „dėl patogumo“ ir neatimk suprojektuotų.
-3. **Duomenų modelis = esybių klasių diagrama + DDL.** Nekeisk atributų pavadinimų prasmės,
-   neišmesk suprojektuotų laukų, nepridėk naujų laukų/lentelių be komandos sprendimo.
-   Privalomumas (NOT NULL / CHECK) ir numatytosios reikšmės turi sutapti.
-4. **Sekų diagramų eiga yra privaloma.** Validacijos, alternatyvūs scenarijai (klaidos pranešimai)
-   ir po veiksmo rodomas langas turi atitikti `02_...` aprašą (pvz. po sėkmingo kūrimo rodomas
-   *peržiūros langas*, ne sąrašas).
-5. **Navigacija – pagal navigavimo planą.** Langų sąrašas ir perėjimai `04_...`.
-6. **Išorinės sistemos tik ten, kur suprojektuota:** VIN išorinė sistema (automobilio kūrimas),
-   Stripe (sąskaitos apmokėjimas ir redagavimas), El. pašto serveris (užsakymo redagavimas),
-   Laikmatis (savaitinis dalių poreikio prognozavimas).
-7. **Jei projekte prieštaravimas ar spraga** – nespręsk savavališkai. Žiūrėk `06_...`; jei ten nėra
-   sprendimo, palik `# TODO(projektas): ...` komentarą ir paklausk komandos.
-8. Kalba: domeno pavadinimai lietuviški be diakritikų kode (`Uzsakymas`, `bendra_kaina`),
-   UI tekstai lietuviški su diakritikais.
+1. **Nekurk funkcijų, kurių nėra projekte.** Kiekvienas mygtukas, URL, view, forma, modelio laukas ar šalutinis
+   efektas turi atsekti į PA (`02_…`), esybės atributą (`03_…`), langą (`04_…`) arba funkciją (`05_…`).
+   Pavyzdžiai, ko **nėra**: PDF sąskaitos, slaptažodžio atkūrimas, el. pašto patvirtinimas registruojantis, vizito
+   atšaukimas, paslaugos / automobilio / dalies šalinimas, automobilio redagavimas, užsakymas iš tiekėjo, rankinis
+   „Informuoti klientą“, administratoriaus rolė.
+2. **Laikykis teisių matricos** (`01_…`). Nepridėk teisių „dėl patogumo“ ir neatimk suprojektuotų.
+3. **Duomenų modelis = esybių diagrama + DDL** (`03_…`). Nekeisk atributų prasmės, neišmesk laukų, nepridėk naujų
+   be komandos sprendimo.
+4. **Sekų diagramų eiga privaloma** (`02_…`): validacija, alternatyvūs scenarijai (klaidos pranešimai), langas pabaigoje
+   (dažniausiai – **peržiūros langas**, ne sąrašas).
+5. **Navigacija – pagal navigavimo planą** (`04_…`).
+6. **Išorinės sistemos tik ten, kur suprojektuota:** VIN (automobilio kūrimas), Stripe (sąskaitos apmokėjimas ir
+   redagavimas), El. pašto serveris (užsakymo redagavimas), Laikmatis (savaitinis prognozavimas).
+7. **Neliesk kitų narių PA**, nebent reikia, kad kodas veiktų po bendro modelio pakeitimo – tada minimaliai ir pažymėk.
+8. **Jei diagrama klaidinga ar prieštaringa** – žiūrėk `06_…`. Jei sprendimo nėra, nespręsk savavališkai: palik
+   `# TODO(projektas): Pn` ir paklausk atsakingo nario.
+9. **Kalba:** domeno pavadinimai kode – lietuviški be diakritikų (`Uzsakymas`, `bendra_kaina`), UI tekstai – su diakritikais.
 
-## Techninis kontekstas (ne projekto dalis, bet galioja)
+## Techninis kontekstas
 
-Django 6.1, Python 3.13, PostgreSQL (Docker; be Docker – SQLite), Tailwind + IBM Carbon, `uv`. Programėlės: `accounts`, `vehicles`,
-`services`, `orders`, `inventory`, `billing`, `main`. Rolė nustatoma pagal prie `User` prijungtą
-profilį (`Klientas` / `Vadybininkas` / `Meistras`), žr. `apps/main/roles.py`.
-Paleidimas: `docker compose up --build` (dev), `docker compose -f docker-compose.prod.yml up -d --build` (prod).
+Django 6.1, Python 3.13, PostgreSQL (Docker; be Docker – SQLite), Tailwind + IBM Carbon, `uv`.
+Programėlės: `accounts`, `vehicles`, `services`, `orders`, `inventory`, `billing`, `main`. Rolė nustatoma pagal prie
+`User` prijungtą profilį (`Klientas` / `Vadybininkas` / `Meistras`) – `apps/main/roles.py`.
+
+Paleidimas: `docker compose up --build` (dev, su demo duomenimis), `docker compose -f docker-compose.prod.yml up -d --build` (prod).
 Prieš commit: `./test.sh` arba `.\test.ps1`.
