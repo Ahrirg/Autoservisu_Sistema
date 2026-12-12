@@ -5,14 +5,14 @@
     {% url 'orders:order_list' as back %}{% include "partials/page_title.html" with title=order subtitle=order.automobilis back_url=back back_label="Užsakymai" %}
     <div class="app-page-header__actions">
       {% if is_vadybininkas %}
-        <a href="{% url 'orders:assign_master' order.pk %}" class="cds--btn cds--btn--tertiary">Priskirti meistrą</a>
+        <a href="{% url 'orders:assign_master' order.pk %}" class="btn btn-tertiary">Priskirti meistrą</a>
         {% if order.saskaita %}
-          <a href="{% url 'billing:invoice_detail' order.saskaita.pk %}" class="cds--btn cds--btn--secondary">Sąskaita {{ order.saskaita }}</a>
+          <a href="{% url 'billing:invoice_detail' order.saskaita.pk %}" class="btn btn-secondary">Sąskaita {{ order.saskaita }}</a>
         {% else %}
-          <a href="{% url 'billing:invoice_create' %}?uzsakymas={{ order.pk }}" class="cds--btn cds--btn--secondary">Išrašyti sąskaitą</a>
+          <a href="{% url 'billing:invoice_create' %}?uzsakymas={{ order.pk }}" class="btn btn-secondary">Išrašyti sąskaitą</a>
         {% endif %}
       {% endif %}
-      <a href="{% url 'orders:order_edit' order.pk %}" class="cds--btn cds--btn--primary">Redaguoti</a>
+      <a href="{% url 'orders:order_edit' order.pk %}" class="btn btn-primary">Redaguoti</a>
     </div>
   </div>
 
@@ -27,7 +27,7 @@
           {% include "partials/field.html" with label="Meistras" value=order.meistras %}
           {% include "partials/field.html" with label="Vadybininkas" value=order.vadybininkas %}
           {% if order.vizitas and is_vadybininkas %}
-            <div class="app-field"><dt class="app-field__label">Vizitas</dt><dd class="app-field__value"><a href="{% url 'vehicles:visit_detail' order.vizitas.pk %}" class="cds--link">{{ order.vizitas }}</a></dd></div>
+            <div class="app-field"><dt class="app-field__label">Vizitas</dt><dd class="app-field__value"><a href="{% url 'vehicles:visit_detail' order.vizitas.pk %}" class="link">{{ order.vizitas }}</a></dd></div>
           {% endif %}
           {% include "partials/field.html" with label="Pastaba" value=order.pastaba wide=True %}
         </dl>
@@ -50,10 +50,10 @@
       <p class="app-text-secondary">Dalių nepridėta.</p>
       <div class="app-panel__actions">
         <!-- full implementation goes here: UzsakymoDalis model, pick Dalis + kiekis, decrease likutis, recompute bendra_kaina -->
-        <button type="button" class="cds--btn cds--btn--tertiary" data-not-implemented="Dalių pridėjimas prie užsakymo">Pridėti dalį</button>
+        <button type="button" class="btn btn-tertiary" data-not-implemented="Dalių pridėjimas prie užsakymo">Pridėti dalį</button>
         {% if is_meistras %}
           <!-- full implementation goes here: e-mail client that the order is done (El. pašto sąsaja) -->
-          <button type="button" class="cds--btn cds--btn--secondary" data-not-implemented="Kliento informavimas el. paštu">Informuoti klientą</button>
+          <button type="button" class="btn btn-secondary" data-not-implemented="Kliento informavimas el. paštu">Informuoti klientą</button>
         {% endif %}
       </div>
     </div>

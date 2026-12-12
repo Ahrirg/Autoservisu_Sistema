@@ -11,8 +11,8 @@
       <dl class="app-fields">{% include "partials/field.html" with label="Paskyra" value=user.username %}</dl>
     </div>
     <div class="app-form__footer">
-      <a href="{% url 'accounts:profile' %}" class="cds--btn cds--btn--secondary">Atšaukti</a>
-      <button type="submit" class="cds--btn cds--btn--danger">Taip, šalinti</button>
+      <a href="{% url 'accounts:profile' %}" class="btn btn-secondary">Atšaukti</a>
+      <button type="submit" class="btn btn-danger">Taip, šalinti</button>
     </div>
   </form>
 {% endblock %}

@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------------------------------------------------------------------------
-# 1. CSS: Carbon (sass) + Tailwind -> theme/static/css/dist/styles.css
+# 1. CSS: Tailwind -> theme/static/css/dist/styles.css
 #    Used only by the prod target (dev builds CSS in the `css` compose service).
 # ---------------------------------------------------------------------------
 FROM node:22-slim AS css

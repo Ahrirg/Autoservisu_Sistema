@@ -35,8 +35,8 @@
       {% include "partials/form_fields.html" %}
     </div>
     <div class="app-form__footer">
-      <a href="{% if invoice %}{% url 'billing:invoice_detail' invoice.pk %}{% else %}{% url 'billing:invoice_create' %}{% endif %}" class="cds--btn cds--btn--secondary">Atšaukti</a>
-      <button type="submit" class="cds--btn cds--btn--primary">{% if invoice %}Išsaugoti{% else %}Patvirtinti ir sukurti{% endif %}</button>
+      <a href="{% if invoice %}{% url 'billing:invoice_detail' invoice.pk %}{% else %}{% url 'billing:invoice_create' %}{% endif %}" class="btn btn-secondary">Atšaukti</a>
+      <button type="submit" class="btn btn-primary">{% if invoice %}Išsaugoti{% else %}Patvirtinti ir sukurti{% endif %}</button>
     </div>
   </form>
 {% endblock %}

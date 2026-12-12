@@ -1,19 +1,656 @@
 /*
- * Tailwind v4 (django-tailwind) + IBM Carbon Design System.
+ * Autoservisas – Tailwind CSS v4 (django-tailwind).
  *
- * Carbon provides reset, typography, theme tokens and components
- * (compiled from src/carbon.scss -> src/carbon.css by `npm run build:sass`).
- * Tailwind's preflight is skipped (Carbon's reset is used instead); its theme
- * and utilities stay available for layout.
+ * Templates use Tailwind utilities for one-off layout and the small set of
+ * semantic component classes below (btn, table, input, alert, app-* …), so a
+ * colour or spacing change is made here once instead of in 40 templates.
  */
-@layer theme, base, components, utilities;
+@import "tailwindcss";
 
-@import "tailwindcss/theme.css" layer(theme);
-@import "./carbon.css" layer(components);
-@import "tailwindcss/utilities.css" layer(utilities);
-
-/**
-  * A catch-all path to Django template files, JavaScript, and Python files
-  * that contain Tailwind CSS classes and will be scanned by Tailwind to generate the final CSS file.
-  */
+/* Tailwind scans templates, Python (form widget classes) and JS for class names. */
 @source "../../../**/*.{html,py,js}";
+
+/* Inter (SIL OFL 1.1, theme/static/fonts/Inter-OFL.txt), self-hosted: latin + latin-ext (ą, č, ę, ė, į, š, ų, ū, ž). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../../fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../../fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+
+  /* Brand = blue; change here to re-colour the whole app. */
+  --color-brand-50: var(--color-blue-50);
+  --color-brand-100: var(--color-blue-100);
+  --color-brand-200: var(--color-blue-200);
+  --color-brand-500: var(--color-blue-500);
+  --color-brand-600: var(--color-blue-600);
+  --color-brand-700: var(--color-blue-700);
+  --color-brand-800: var(--color-blue-800);
+}
+
+@layer base {
+  html {
+    @apply bg-slate-50 text-slate-900 antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  body {
+    @apply flex min-h-screen flex-col text-sm;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+}
+
+@layer components {
+  /* ------------------------------------------------------------------ */
+  /* Layout                                                             */
+  /* ------------------------------------------------------------------ */
+  .app-main {
+    @apply flex-1 py-8 sm:py-10;
+  }
+
+  .app-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .app-container--narrow {
+    @apply max-w-md;
+  }
+
+  .app-footer {
+    @apply border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500;
+  }
+
+  .app-stack {
+    @apply flex flex-col gap-6;
+  }
+
+  .app-split {
+    @apply grid items-start gap-6 lg:grid-cols-3;
+
+    & > :first-child {
+      @apply lg:col-span-2;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Header                                                             */
+  /* ------------------------------------------------------------------ */
+  .app-header {
+    @apply sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur;
+  }
+
+  .app-header__bar {
+    @apply mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8;
+  }
+
+  .app-brand {
+    @apply flex shrink-0 items-center gap-2.5 text-base font-semibold tracking-tight text-slate-900;
+  }
+
+  .app-brand__mark {
+    @apply grid size-8 place-items-center rounded-lg bg-brand-600 text-white shadow-sm;
+  }
+
+  .app-nav {
+    @apply hidden flex-1 items-center gap-1 lg:flex;
+  }
+
+  .app-nav__link {
+    @apply rounded-md px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900;
+
+    &[aria-current="page"] {
+      @apply bg-brand-50 text-brand-700;
+    }
+  }
+
+  .app-header__end {
+    @apply ml-auto flex items-center gap-2;
+  }
+
+  .app-user {
+    @apply flex items-center gap-3 rounded-lg py-1.5 pr-2 pl-1.5 transition-colors hover:bg-slate-100;
+  }
+
+  .app-user__avatar {
+    @apply grid size-8 place-items-center rounded-full bg-slate-900 text-xs font-semibold text-white uppercase;
+  }
+
+  .app-user__text {
+    @apply hidden flex-col text-left leading-tight md:flex;
+  }
+
+  .app-user__name {
+    @apply text-sm font-medium text-slate-900;
+  }
+
+  .app-user__role {
+    @apply text-xs text-slate-500;
+  }
+
+  .app-icon-btn {
+    @apply grid size-9 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900;
+
+    & svg {
+      @apply size-5;
+    }
+  }
+
+  .app-menu-toggle {
+    @apply lg:hidden;
+  }
+
+  /* Small-screen menu (opened by the hamburger, see app.js) */
+  .app-mobile-nav {
+    @apply border-t border-slate-200 bg-white px-4 py-3 lg:hidden;
+  }
+
+  .app-mobile-nav__link {
+    @apply block rounded-md px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100;
+
+    &[aria-current="page"] {
+      @apply bg-brand-50 text-brand-700;
+    }
+  }
+
+  .app-skip-link {
+    @apply sr-only rounded-md bg-white px-3 py-2 font-medium text-brand-700 shadow focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Typography                                                         */
+  /* ------------------------------------------------------------------ */
+  .app-text-secondary {
+    @apply text-sm text-slate-500;
+  }
+
+  .app-mono {
+    @apply font-mono text-[0.8125rem] tracking-tight;
+  }
+
+  .link {
+    @apply font-medium text-brand-600 underline-offset-4 transition-colors hover:text-brand-800 hover:underline;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Page header: back link + title + actions                           */
+  /* ------------------------------------------------------------------ */
+  .app-page-header {
+    @apply mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8;
+  }
+
+  .app-page-header__breadcrumb {
+    @apply mb-2;
+  }
+
+  .app-back-link {
+    @apply inline-flex items-center gap-1 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900;
+  }
+
+  .app-page-header__title {
+    @apply text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl;
+  }
+
+  .app-page-header__subtitle {
+    @apply mt-1.5 text-sm text-slate-500;
+  }
+
+  .app-page-header__actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .app-section-title {
+    @apply mt-10 mb-4 text-lg font-semibold tracking-tight text-slate-900;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Buttons                                                            */
+  /* ------------------------------------------------------------------ */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold whitespace-nowrap shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-brand-600 text-white hover:bg-brand-700;
+  }
+
+  .btn-secondary {
+    @apply bg-white text-slate-700 ring-1 ring-slate-300 ring-inset hover:bg-slate-50 hover:text-slate-900;
+  }
+
+  .btn-tertiary {
+    @apply bg-brand-50 text-brand-700 shadow-none hover:bg-brand-100;
+  }
+
+  .btn-ghost {
+    @apply text-slate-600 shadow-none hover:bg-slate-100 hover:text-slate-900;
+  }
+
+  .btn-danger {
+    @apply bg-red-600 text-white hover:bg-red-700;
+  }
+
+  .btn-danger-outline {
+    @apply bg-white text-red-600 ring-1 ring-red-200 ring-inset hover:bg-red-50;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Panels (cards)                                                     */
+  /* ------------------------------------------------------------------ */
+  .app-panel {
+    @apply rounded-xl bg-white p-6 shadow-xs ring-1 ring-slate-200;
+  }
+
+  .app-panel__title {
+    @apply mb-5 text-base font-semibold text-slate-900;
+  }
+
+  .app-panel__actions {
+    @apply mt-6 flex flex-col gap-2;
+
+    & .btn {
+      @apply w-full;
+    }
+  }
+
+  /* Detail fields (label / value pairs) */
+  .app-fields {
+    @apply grid gap-x-8 gap-y-5 md:grid-cols-2;
+  }
+
+  .app-fields--3 {
+    @apply lg:grid-cols-3;
+  }
+
+  .app-field--wide {
+    @apply col-span-full;
+  }
+
+  .app-field__label {
+    @apply text-xs font-medium tracking-wide text-slate-500 uppercase;
+  }
+
+  .app-field__value {
+    @apply mt-1 text-sm whitespace-pre-line text-slate-900;
+  }
+
+  /* Big number (stock level) */
+  .app-metric {
+    @apply text-4xl font-semibold tracking-tight text-slate-900;
+  }
+
+  .app-metric--danger {
+    @apply text-red-600;
+  }
+
+  .app-metric__unit {
+    @apply text-base font-normal text-slate-500;
+  }
+
+  /* Invoice totals */
+  .app-totals {
+    @apply mt-6 ml-auto max-w-xs border-t border-slate-200 pt-4;
+  }
+
+  .app-totals__row {
+    @apply flex justify-between py-1 text-slate-500;
+  }
+
+  .app-totals__row--total {
+    @apply mt-2 border-t border-slate-200 pt-3 text-base font-semibold text-slate-900;
+  }
+
+  /* Simple list inside a panel (services on an order) */
+  .app-list {
+    @apply divide-y divide-slate-100 border-y border-slate-100;
+  }
+
+  .app-list__item {
+    @apply flex justify-between gap-4 py-3;
+  }
+
+  .app-list__meta {
+    @apply text-slate-500;
+  }
+
+  .app-hint {
+    @apply mt-6 border-t border-slate-100 pt-4 text-xs text-slate-500;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Tables                                                             */
+  /* ------------------------------------------------------------------ */
+  .table-wrap {
+    @apply overflow-x-auto rounded-xl bg-white shadow-xs ring-1 ring-slate-200;
+  }
+
+  .table {
+    @apply w-full text-left text-sm;
+
+    & thead th {
+      @apply border-b border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold tracking-wide whitespace-nowrap text-slate-500 uppercase first:pl-6 last:pr-6;
+    }
+
+    & tbody td {
+      @apply border-b border-slate-100 px-4 py-3.5 align-middle whitespace-nowrap text-slate-700 first:pl-6 first:font-medium first:text-slate-900 last:pr-6;
+    }
+
+    & tbody tr:last-child td {
+      @apply border-b-0;
+    }
+
+    & tbody tr {
+      @apply transition-colors hover:bg-slate-50/70;
+    }
+  }
+
+  .app-table__empty {
+    @apply py-12! text-center font-normal! text-slate-500!;
+  }
+
+  .app-table__action {
+    @apply text-right whitespace-nowrap;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Status tags                                                        */
+  /* ------------------------------------------------------------------ */
+  .app-tag {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset;
+
+    &::before {
+      @apply size-1.5 rounded-full bg-current content-[''];
+    }
+  }
+
+  .app-tag--success {
+    @apply bg-emerald-50 text-emerald-700 ring-emerald-600/20;
+  }
+
+  .app-tag--progress {
+    @apply bg-brand-50 text-brand-700 ring-brand-600/20;
+  }
+
+  .app-tag--warning {
+    @apply bg-amber-50 text-amber-800 ring-amber-600/25;
+  }
+
+  .app-tag--danger {
+    @apply bg-red-50 text-red-700 ring-red-600/20;
+  }
+
+  .app-tag--neutral {
+    @apply bg-slate-100 text-slate-700 ring-slate-500/20;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Alerts (Django messages, form errors, warnings)                    */
+  /* ------------------------------------------------------------------ */
+  .app-notifications {
+    @apply mb-6 flex flex-col gap-3;
+  }
+
+  .alert {
+    @apply flex items-start gap-3 rounded-lg p-4 text-sm ring-1 ring-inset;
+  }
+
+  .alert__icon {
+    @apply mt-px size-5 shrink-0;
+  }
+
+  .alert__title {
+    @apply font-semibold;
+  }
+
+  .alert__body {
+    @apply min-w-0 flex-1;
+  }
+
+  .alert-success {
+    @apply bg-emerald-50 text-emerald-800 ring-emerald-600/20;
+  }
+
+  .alert-info {
+    @apply bg-brand-50 text-brand-800 ring-brand-600/20;
+  }
+
+  .alert-warning {
+    @apply bg-amber-50 text-amber-900 ring-amber-600/25;
+  }
+
+  .alert-error {
+    @apply bg-red-50 text-red-800 ring-red-600/20;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Forms                                                              */
+  /* ------------------------------------------------------------------ */
+  .app-form {
+    @apply max-w-3xl overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-slate-200;
+  }
+
+  .app-form__body {
+    @apply grid gap-x-5 gap-y-5 p-6 md:grid-cols-2 sm:p-8;
+  }
+
+  .app-form__body--single {
+    @apply md:grid-cols-1;
+  }
+
+  .app-form__section {
+    @apply col-span-full mt-2 border-t border-slate-100 pt-5 text-sm font-semibold text-slate-900 first:mt-0 first:border-0 first:pt-0;
+  }
+
+  .app-form__footer {
+    @apply flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-4 sm:px-8;
+  }
+
+  .app-form__errors {
+    @apply col-span-full flex flex-col gap-2;
+  }
+
+  .form-field {
+    @apply flex min-w-0 flex-col;
+  }
+
+  .form-label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700;
+  }
+
+  .form-error {
+    @apply mt-1.5 text-sm text-red-600;
+  }
+
+  .form-fieldset {
+    @apply min-w-0;
+  }
+
+  .input,
+  .select,
+  .textarea {
+    @apply block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-xs ring-1 ring-slate-300 ring-inset transition-shadow placeholder:text-slate-400 focus:ring-2 focus:ring-brand-600 focus:outline-none disabled:bg-slate-50 disabled:text-slate-500;
+
+    &[aria-invalid="true"] {
+      @apply ring-red-400 focus:ring-red-600;
+    }
+  }
+
+  .textarea {
+    @apply min-h-28;
+  }
+
+  .select {
+    @apply cursor-pointer appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath fill-rule='evenodd' d='M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z' clip-rule='evenodd'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 1.25rem;
+  }
+
+  .checkbox,
+  .radio {
+    @apply size-4 shrink-0 cursor-pointer accent-brand-600;
+  }
+
+  .choice {
+    @apply flex cursor-pointer items-center gap-2.5 text-sm text-slate-700;
+  }
+
+  .app-choices {
+    @apply flex flex-col gap-2.5;
+  }
+
+  /* Radio buttons as selectable cards (registration account type, master assignment) */
+  .choice-cards {
+    @apply grid gap-2 sm:grid-cols-2;
+  }
+
+  .choice-cards--stacked {
+    @apply sm:grid-cols-1;
+  }
+
+  .choice-card {
+    @apply flex cursor-pointer items-center gap-3 rounded-lg bg-white px-4 py-3 text-sm text-slate-700 ring-1 ring-slate-300 ring-inset transition-colors hover:bg-slate-50 has-checked:bg-brand-50 has-checked:text-brand-800 has-checked:ring-2 has-checked:ring-brand-600;
+  }
+
+  /* Filter / search bar above tables */
+  .app-filter {
+    @apply mb-4 flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-xs ring-1 ring-slate-200;
+  }
+
+  .app-filter__fields {
+    @apply grid flex-[1_1_32rem] gap-3 md:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))];
+  }
+
+  .app-filter__actions {
+    @apply flex gap-2;
+  }
+
+  .app-inline-form {
+    display: contents;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Auth (login / register)                                            */
+  /* ------------------------------------------------------------------ */
+  .app-auth {
+    @apply rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200 sm:p-10;
+  }
+
+  .app-auth__title {
+    @apply text-2xl font-semibold tracking-tight text-slate-900;
+  }
+
+  .app-auth__subtitle {
+    @apply mt-1.5 text-sm text-slate-500;
+  }
+
+  .app-auth__body {
+    @apply mt-8 flex flex-col gap-5;
+
+    & > .btn {
+      @apply mt-1 w-full;
+    }
+  }
+
+  .app-auth__links {
+    @apply mt-6 flex justify-between gap-4 text-sm;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Dashboard                                                          */
+  /* ------------------------------------------------------------------ */
+  .app-greeting {
+    @apply text-3xl font-semibold tracking-tight text-slate-900;
+  }
+
+  .app-greeting__role {
+    @apply mt-2 inline-flex items-center gap-2 text-sm text-slate-500;
+  }
+
+  .app-shortcuts {
+    @apply mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3;
+  }
+
+  .app-shortcut {
+    @apply flex items-center justify-between rounded-xl bg-white p-5 shadow-xs ring-1 ring-slate-200 transition hover:-translate-y-px hover:shadow-md hover:ring-brand-200;
+
+    &:hover .app-shortcut__label {
+      @apply text-brand-700;
+    }
+
+    &:hover .app-shortcut__arrow {
+      @apply translate-x-0.5 text-brand-600;
+    }
+  }
+
+  .app-shortcut__label {
+    @apply text-base font-semibold text-slate-900;
+  }
+
+  .app-shortcut__arrow {
+    @apply text-slate-400 transition;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Modal                                                              */
+  /* ------------------------------------------------------------------ */
+  .modal {
+    @apply invisible fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4 opacity-0 backdrop-blur-sm transition-opacity;
+
+    &.is-visible {
+      @apply visible opacity-100;
+    }
+  }
+
+  .modal__dialog {
+    @apply w-full max-w-sm rounded-xl bg-white p-6 shadow-xl ring-1 ring-slate-200;
+  }
+
+  .modal__header {
+    @apply flex items-start justify-between gap-4;
+  }
+
+  .modal__title {
+    @apply text-lg font-semibold text-slate-900;
+  }
+
+  .modal__text {
+    @apply mt-2 text-sm text-slate-500;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Error pages                                                        */
+  /* ------------------------------------------------------------------ */
+  .app-error {
+    @apply py-24 text-center;
+  }
+
+  .app-error__code {
+    @apply text-sm font-semibold text-brand-600;
+  }
+
+  .app-error__title {
+    @apply mt-2 mb-6 text-3xl font-semibold tracking-tight text-slate-900;
+  }
+}

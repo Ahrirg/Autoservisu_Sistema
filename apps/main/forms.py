@@ -1,31 +1,27 @@
 from django import forms
 
-# Carbon Design System form control classes, keyed by Django widget type.
-CARBON_CLASSES = {
-    forms.CheckboxInput: "cds--checkbox",
-    forms.CheckboxSelectMultiple: "cds--checkbox",
-    forms.RadioSelect: "cds--radio-button",
-    forms.Select: "cds--select-input",
-    forms.Textarea: "cds--text-area",
+# Form control classes (theme/static_src/src/styles.css), keyed by Django widget type.
+WIDGET_CLASSES = {
+    forms.CheckboxInput: "checkbox",
+    forms.CheckboxSelectMultiple: "checkbox",
+    forms.RadioSelect: "radio",
+    forms.Select: "select",
+    forms.Textarea: "textarea",
 }
-INPUT_CLASS = "cds--text-input"
+INPUT_CLASS = "input"
 # Django 6.1's default blank choice is the English "- Select an option -".
 BLANK_CHOICE_LABEL = "- Pasirinkite -"
-INVALID_CLASSES = {
-    "cds--text-input": "cds--text-input--invalid",
-    "cds--text-area": "cds--text-area--invalid",
-}
 
 
-class CarbonFormMixin(forms.BaseForm):
-    """Give every widget its Carbon class (markup lives in partials/form_fields)."""
+class StyledFormMixin(forms.BaseForm):
+    """Give every widget its CSS class (markup lives in partials/form_fields)."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             widget = field.widget
             css = next(
-                (c for w, c in CARBON_CLASSES.items() if isinstance(widget, w)),
+                (c for w, c in WIDGET_CLASSES.items() if isinstance(widget, w)),
                 INPUT_CLASS,
             )
             widget.attrs["class"] = css
@@ -42,11 +38,12 @@ class CarbonFormMixin(forms.BaseForm):
         super().full_clean()
         for name in self.errors:
             if name in self.fields:
-                attrs = self.fields[name].widget.attrs
-                invalid = INVALID_CLASSES.get(attrs.get("class", ""))
-                if invalid:
-                    attrs["class"] += f" {invalid}"
-                attrs["aria-invalid"] = "true"
+                # styles.css colours invalid controls by [aria-invalid="true"]
+                self.fields[name].widget.attrs["aria-invalid"] = "true"
+
+
+# Senas pavadinimas – juo dar remiasi kitų narių formos.
+CarbonFormMixin = StyledFormMixin
 
 
 class DateInput(forms.DateInput):

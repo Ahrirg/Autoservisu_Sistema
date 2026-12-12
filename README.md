@@ -18,7 +18,7 @@ Systems** module at **Kaunas University of Technology (KTU)**.
 
 - Python 3.13, Django 6.1
 - PostgreSQL in Docker (dev and prod), SQLite fallback for local runs without Docker
-- Tailwind CSS + IBM Carbon styles (via `django-tailwind`)
+- Tailwind CSS v4 (via `django-tailwind`), Inter font (self-hosted)
 - uv for dependencies, pytest, ruff and ty for checks
 - Docker Compose, gunicorn + whitenoise in production
 
@@ -28,7 +28,7 @@ Systems** module at **Kaunas University of Technology (KTU)**.
 autoservisu_sistema/   Django project settings and root URLs
 apps/                  Django apps: accounts, billing, inventory, main, orders, services, vehicles
 templates/             All HTML templates (base, partials, one folder per app)
-theme/                 Tailwind / Carbon styles and static JS
+theme/                 Tailwind styles (src/styles.css), fonts and static JS
 ```
 
 ## Run with Docker
@@ -43,7 +43,7 @@ Starts three containers:
 
 - `db` – PostgreSQL 17 (data in the `pgdata` volume, reachable from the host at `localhost:5433`, user/password/db `autoservice`)
 - `web` – Django `runserver` with auto-reload; on start it waits for the database, runs `migrate` and `seed_demo`
-- `css` – Carbon + Tailwind watcher that rebuilds `theme/static/css/dist/styles.css`
+- `css` – Tailwind watcher that rebuilds `theme/static/css/dist/styles.css`
 
 Open http://localhost:8000/ (demo users below, password `pass`). The source folder is mounted, so code and
 template changes apply without rebuilding. The first CSS build takes a minute – refresh the page if it loads unstyled.

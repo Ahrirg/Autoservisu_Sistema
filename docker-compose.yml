@@ -68,7 +68,7 @@ services:
       web:
         condition: service_started
 
-  # Carbon (sass) + Tailwind: kompiliuoja theme/static/css/dist/styles.css ir
+  # Tailwind: kompiliuoja theme/static/css/dist/styles.css ir
   # perkompiliuoja keičiant šablonus/stilius. Polling – kad veiktų ir Windows bind mount.
   css:
     image: node:22-slim
@@ -78,8 +78,6 @@ services:
       NODE_ENV: development
     command: >
       sh -c "npm ci --no-audit --no-fund
-      && npm run build:sass
-      && (npx sass --load-path=node_modules --no-source-map --quiet-deps src/carbon.scss src/carbon.css --watch --poll &)
       && npx postcss ./src/styles.css -o ../static/css/dist/styles.css --watch"
     volumes:
       - .:/app

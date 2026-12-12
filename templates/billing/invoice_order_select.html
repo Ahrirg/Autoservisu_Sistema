@@ -5,17 +5,17 @@
   <div class="app-page-header">
     {% url 'billing:invoice_list' as back %}{% include "partials/page_title.html" with title="Nauja sąskaita" subtitle="Pasirinkite užsakymą, kuriam išrašoma sąskaita" back_url=back back_label="Sąskaitos" %}
   </div>
-  <div class="cds--data-table-container app-table">
-    <table class="cds--data-table cds--data-table--lg">
+  <div class="table-wrap">
+    <table class="table">
       <thead>
         <tr>
-          <th><div class="cds--table-header-label">Nr.</div></th>
-          <th><div class="cds--table-header-label">Klientas</div></th>
-          <th><div class="cds--table-header-label">Automobilis</div></th>
-          <th><div class="cds--table-header-label">Sukurta</div></th>
-          <th><div class="cds--table-header-label">Kaina</div></th>
-          <th><div class="cds--table-header-label">Būsena</div></th>
-          <th><span class="cds--visually-hidden">Veiksmai</span></th>
+          <th>Nr.</th>
+          <th>Klientas</th>
+          <th>Automobilis</th>
+          <th>Sukurta</th>
+          <th>Kaina</th>
+          <th>Būsena</th>
+          <th><span class="sr-only">Veiksmai</span></th>
         </tr>
       </thead>
       <tbody>
@@ -27,7 +27,7 @@
             <td>{{ o.sukurimo_data|date:"Y-m-d" }}</td>
             <td>{{ o.bendra_kaina }} €</td>
             <td>{% include "partials/status_tag.html" with value=o.busena text=o.get_busena_display %}</td>
-            <td class="app-table__action"><a href="{% url 'billing:invoice_create' %}?uzsakymas={{ o.pk }}" class="cds--link">Pasirinkti</a></td>
+            <td class="app-table__action"><a href="{% url 'billing:invoice_create' %}?uzsakymas={{ o.pk }}" class="link">Pasirinkti</a></td>
           </tr>
         {% empty %}
           {% include "partials/table_empty.html" with colspan=7 text="Visiems užsakymams sąskaitos jau išrašytos." %}

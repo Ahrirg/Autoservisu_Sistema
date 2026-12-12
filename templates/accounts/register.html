@@ -5,24 +5,25 @@
   {# PA „Registruotis“ (Martynas Matutis): paskyros tipas -> registracijos duomenys -> patikra -> išsaugojimas #}
   <div class="app-auth">
     <h1 class="app-auth__title">Registracija</h1>
+    <p class="app-auth__subtitle">Sukurkite naują paskyrą.</p>
     <form method="post" class="app-auth__body" novalidate data-toggle-group="paskyros_tipas">
       {% csrf_token %}
       {% include "partials/form_fields.html" %}
 
-      <div data-toggle-when="klientas"{% if tipas == "vadybininkas" %} hidden{% endif %}>
+      <div class="flex flex-col gap-5" data-toggle-when="klientas"{% if tipas == "vadybininkas" %} hidden{% endif %}>
         <h2 class="app-form__section">Kliento duomenys</h2>
         {% include "partials/form_fields.html" with form=kliento_form %}
       </div>
-      <div data-toggle-when="vadybininkas"{% if tipas != "vadybininkas" %} hidden{% endif %}>
+      <div class="flex flex-col gap-5" data-toggle-when="vadybininkas"{% if tipas != "vadybininkas" %} hidden{% endif %}>
         <h2 class="app-form__section">Vadybininko duomenys</h2>
         {% include "partials/form_fields.html" with form=vadybininko_form %}
       </div>
 
-      <button type="submit" class="cds--btn cds--btn--primary">Registruotis</button>
+      <button type="submit" class="btn btn-primary">Registruotis</button>
     </form>
     <div class="app-auth__links">
       <span class="app-text-secondary">Jau turite paskyrą?</span>
-      <a href="{% url 'accounts:login' %}" class="cds--link">Prisijungti</a>
+      <a href="{% url 'accounts:login' %}" class="link">Prisijungti</a>
     </div>
   </div>
 {% endblock %}

@@ -4,7 +4,7 @@
   <div class="app-page-header">
     {% url 'accounts:employee_list' as back %}{% include "partials/page_title.html" with title=meistras back_url=back back_label="Darbuotojai" %}
     <div class="app-page-header__actions">
-      <a href="{% url 'accounts:employee_edit' meistras.pk %}" class="cds--btn cds--btn--primary">Redaguoti</a>
+      <a href="{% url 'accounts:employee_edit' meistras.pk %}" class="btn btn-primary">Redaguoti</a>
     </div>
   </div>
   <div class="app-panel">

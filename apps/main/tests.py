@@ -75,16 +75,16 @@ class PrototypeScreensTests(TestCase):
     def login_as(self, username, password):
         self.assertTrue(self.client.login(username=username, password=password))
 
-    def test_invalid_form_uses_carbon_invalid_state(self):
+    def test_invalid_form_marks_invalid_fields(self):
         response = self.client.post(reverse("accounts:register"), {"username": ""})
-        self.assertContains(response, "cds--text-input--invalid")
-        self.assertContains(response, "cds--form-requirement")
+        self.assertContains(response, 'aria-invalid="true"')
+        self.assertContains(response, 'class="form-error"')
 
     def test_dashboard_only_greets(self):
         self.login("user1")
         response = self.client.get(reverse("main:dashboard"))
         self.assertContains(response, "Sveiki, Jonas Jonaitis!")
-        self.assertContains(response, "UserRole: Klientas")
+        self.assertContains(response, "Rolė: Klientas")
 
     def test_klientas_screens(self):
         self.login("user1")

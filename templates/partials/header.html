@@ -1,67 +1,54 @@
-{# Carbon UI shell: header + (small screens) side nav #}
-<header class="cds--header" aria-label="Autoservisas">
-  <a class="cds--skip-to-content" href="#main-content" tabindex="0">Pereiti prie turinio</a>
+<header class="app-header">
+  <a class="app-skip-link" href="#main-content">Pereiti prie turinio</a>
+  <div class="app-header__bar">
+    <a class="app-brand" href="{% url 'main:dashboard' %}">
+      <span class="app-brand__mark" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      </span>
+      Autoservisas
+    </a>
 
-  {% if user.is_authenticated %}
-    <button type="button" class="cds--header__action cds--header__menu-trigger cds--header__menu-toggle cds--header__menu-toggle__hidden" aria-label="Meniu" aria-expanded="false" aria-controls="side-nav" data-side-nav-toggle>
-      {% include "icons/menu.svg" %}
-    </button>
-  {% endif %}
-
-  <a class="cds--header__name" href="{% url 'main:dashboard' %}">Autoservisas</a>
-
-  {% if user.is_authenticated %}
-    <nav class="cds--header__nav" aria-label="Pagrindinė navigacija">
-      <ul class="cds--header__menu-bar">
+    {% if user.is_authenticated %}
+      <nav class="app-nav" aria-label="Pagrindinė navigacija">
         {% for item in nav_items %}
-          <li>
-            <a class="cds--header__menu-item" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>
-              <span class="cds--text-truncate--end">{{ item.label }}</span>
-            </a>
-          </li>
+          <a class="app-nav__link" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
         {% endfor %}
-      </ul>
-    </nav>
+      </nav>
 
-    <div class="cds--header__global">
-      <a class="app-header-user" href="{% url 'accounts:profile' %}">
-        <span class="app-header-user__name">{{ user.get_full_name|default:user.username }}</span>
-        <span class="app-header-user__role">{{ role.label|default:"Administratorius" }}</span>
-      </a>
-      <a class="cds--header__action" href="{% url 'accounts:profile' %}" aria-label="Mano paskyra" title="Mano paskyra">
-        {% include "icons/user-avatar.svg" %}
-      </a>
-      <form class="app-header-form" method="post" action="{% url 'accounts:logout' %}">
-        {% csrf_token %}
-        <button type="submit" class="cds--header__action" aria-label="Atsijungti" title="Atsijungti">
-          {% include "icons/logout.svg" %}
+      <div class="app-header__end">
+        <a class="app-user" href="{% url 'accounts:profile' %}" title="Mano paskyra">
+          <span class="app-user__avatar" aria-hidden="true">{{ user.first_name|first|default:user.username|first }}{{ user.last_name|first }}</span>
+          <span class="app-user__text">
+            <span class="app-user__name">{{ user.get_full_name|default:user.username }}</span>
+            <span class="app-user__role">{{ role.label|default:"Administratorius" }}</span>
+          </span>
+          <span class="sr-only">Mano paskyra</span>
+        </a>
+        <form method="post" action="{% url 'accounts:logout' %}" class="contents">
+          {% csrf_token %}
+          <button type="submit" class="app-icon-btn" aria-label="Atsijungti" title="Atsijungti">
+            {% include "icons/logout.svg" %}
+          </button>
+        </form>
+        <button type="button" class="app-icon-btn app-menu-toggle" aria-label="Meniu" aria-expanded="false" aria-controls="mobile-nav" data-side-nav-toggle>
+          {% include "icons/menu.svg" %}
         </button>
-      </form>
-    </div>
-  {% else %}
-    <nav class="cds--header__nav" aria-label="Svečio navigacija">
-      <ul class="cds--header__menu-bar">
-        {% url 'accounts:login' as login_url %}{% url 'accounts:register' as register_url %}
-        <li><a class="cds--header__menu-item" href="{{ login_url }}"{% if request.path == login_url %} aria-current="page"{% endif %}>Prisijungti</a></li>
-        <li><a class="cds--header__menu-item" href="{{ register_url }}"{% if request.path == register_url %} aria-current="page"{% endif %}>Registruotis</a></li>
-      </ul>
+      </div>
+    {% else %}
+      {% url 'accounts:login' as login_url %}{% url 'accounts:register' as register_url %}
+      <nav class="app-header__end" aria-label="Svečio navigacija">
+        <a class="btn btn-ghost" href="{{ login_url }}"{% if request.path == login_url %} aria-current="page"{% endif %}>Prisijungti</a>
+        <a class="btn btn-primary" href="{{ register_url }}"{% if request.path == register_url %} aria-current="page"{% endif %}>Registruotis</a>
+      </nav>
+    {% endif %}
+  </div>
+
+  {% if user.is_authenticated %}
+    <nav class="app-mobile-nav" id="mobile-nav" aria-label="Meniu" data-side-nav hidden>
+      {% for item in nav_items %}
+        <a class="app-mobile-nav__link" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+      <a class="app-mobile-nav__link" href="{% url 'accounts:profile' %}">Mano paskyra</a>
     </nav>
   {% endif %}
 </header>
-
-{% if user.is_authenticated %}
-  <nav class="cds--side-nav cds--side-nav__navigation cds--side-nav--ux app-side-nav" id="side-nav" aria-label="Meniu" data-side-nav>
-    <ul class="cds--side-nav__items">
-      {% for item in nav_items %}
-        <li class="cds--side-nav__item">
-          <a class="cds--side-nav__link{% if item.active %} cds--side-nav__link--current{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>
-            <span class="cds--side-nav__link-text">{{ item.label }}</span>
-          </a>
-        </li>
-      {% endfor %}
-      <li class="cds--side-nav__item">
-        <a class="cds--side-nav__link" href="{% url 'accounts:profile' %}"><span class="cds--side-nav__link-text">Mano paskyra</span></a>
-      </li>
-    </ul>
-  </nav>
-{% endif %}

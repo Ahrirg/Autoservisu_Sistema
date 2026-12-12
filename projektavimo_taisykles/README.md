@@ -55,7 +55,7 @@ Bendri: navigavimo planas, pagrindinis langas, `main` programėlė, nustatymai, 
 
 ## Techninis kontekstas
 
-Django 6.1, Python 3.13, PostgreSQL (Docker; be Docker – SQLite), Tailwind + IBM Carbon, `uv`.
+Django 6.1, Python 3.13, PostgreSQL (Docker; be Docker – SQLite), Tailwind CSS v4 (`theme/static_src/src/styles.css`), `uv`.
 Programėlės: `accounts`, `vehicles`, `services`, `orders`, `inventory`, `billing`, `main`. Rolė nustatoma pagal prie
 `User` prijungtą profilį (`Klientas` / `Vadybininkas` / `Meistras`) – `apps/main/roles.py`.
 

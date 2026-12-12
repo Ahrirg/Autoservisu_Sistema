@@ -5,8 +5,8 @@
     {% url 'services:service_list' as back %}{% include "partials/page_title.html" with title=service back_url=back back_label="Paslaugos" %}
     <div class="app-page-header__actions">
       <!-- full implementation goes here: soft-delete Paslauga (keep history on old orders) -->
-      <button type="button" class="cds--btn cds--btn--danger--tertiary" data-not-implemented="Paslaugos šalinimas">Šalinti</button>
-      <a href="{% url 'services:service_edit' service.pk %}" class="cds--btn cds--btn--primary">Redaguoti</a>
+      <button type="button" class="btn btn-danger-outline" data-not-implemented="Paslaugos šalinimas">Šalinti</button>
+      <a href="{% url 'services:service_edit' service.pk %}" class="btn btn-primary">Redaguoti</a>
     </div>
   </div>
   <div class="app-panel">

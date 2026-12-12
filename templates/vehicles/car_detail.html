@@ -5,7 +5,7 @@
     {% url 'vehicles:car_list' as back %}{% include "partials/page_title.html" with title=car subtitle=car.vin back_url=back back_label="Automobiliai" %}
     {% if is_klientas %}
       <div class="app-page-header__actions">
-        <a href="{% url 'vehicles:visit_create' %}?automobilis={{ car.pk }}" class="cds--btn cds--btn--primary">Registruoti vizitą</a>
+        <a href="{% url 'vehicles:visit_create' %}?automobilis={{ car.pk }}" class="btn btn-primary">Registruoti vizitą</a>
       </div>
     {% endif %}
   </div>
@@ -27,7 +27,7 @@
       {% if car.vin_patikrintas %}{% include "partials/status_tag.html" with value="patvirtintas" text="Patikrintas" %}{% else %}{% include "partials/status_tag.html" with value="neapmoketa" text="Nepatikrintas" %}{% endif %}
       <div class="app-panel__actions">
         <!-- full implementation goes here: call VIN external system and update vin_patikrintas -->
-        <button type="button" class="cds--btn cds--btn--tertiary" data-not-implemented="VIN patikra išorinėje sistemoje">Tikrinti VIN</button>
+        <button type="button" class="btn btn-tertiary" data-not-implemented="VIN patikra išorinėje sistemoje">Tikrinti VIN</button>
       </div>
     </div>
   </div>

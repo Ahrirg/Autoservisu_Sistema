@@ -13,9 +13,9 @@
       </div>
     </div>
     <div class="app-form__footer">
-      <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="cds--btn cds--btn--secondary">Atšaukti</a>
+      <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="btn btn-secondary">Atšaukti</a>
       <!-- full implementation goes here: POST -> stripe.checkout.Session.create(...), redirect to session.url; webhook marks invoice paid -->
-      <button type="button" class="cds--btn cds--btn--primary" data-not-implemented="Stripe mokėjimas">Mokėti su Stripe</button>
+      <button type="button" class="btn btn-primary" data-not-implemented="Stripe mokėjimas">Mokėti su Stripe</button>
     </div>
   </div>
 {% endblock %}

@@ -1,0 +1,11 @@
+{# Params: kind (success | info | warning | error), text, title (opt), role (opt, default "alert") #}
+<div class="alert alert-{{ kind }}" role="{{ role|default:'alert' }}">
+  {% if kind == "success" %}{% include "icons/checkmark-filled.svg" with cls="alert__icon" %}
+  {% elif kind == "error" %}{% include "icons/error-filled.svg" with cls="alert__icon" %}
+  {% elif kind == "warning" %}{% include "icons/warning-filled.svg" with cls="alert__icon" %}
+  {% else %}{% include "icons/information-filled.svg" with cls="alert__icon" %}{% endif %}
+  <div class="alert__body">
+    {% if title %}<p class="alert__title">{{ title }}</p>{% endif %}
+    <div>{{ text }}</div>
+  </div>
+</div>

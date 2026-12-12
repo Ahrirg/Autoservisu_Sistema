@@ -4,18 +4,18 @@
   <div class="app-page-header">
     {% include "partials/page_title.html" with title="Paslaugos" %}
     <div class="app-page-header__actions">
-      <a href="{% url 'services:service_create' %}" class="cds--btn cds--btn--primary">Nauja paslauga</a>
+      <a href="{% url 'services:service_create' %}" class="btn btn-primary">Nauja paslauga</a>
     </div>
   </div>
-  <div class="cds--data-table-container app-table">
-    <table class="cds--data-table cds--data-table--lg">
+  <div class="table-wrap">
+    <table class="table">
       <thead>
         <tr>
-          <th><div class="cds--table-header-label">Pavadinimas</div></th>
-          <th><div class="cds--table-header-label">Kaina</div></th>
-          <th><div class="cds--table-header-label">Trukmė</div></th>
-          <th><div class="cds--table-header-label">Kvalifikacija</div></th>
-          <th><span class="cds--visually-hidden">Veiksmai</span></th>
+          <th>Pavadinimas</th>
+          <th>Kaina</th>
+          <th>Trukmė</th>
+          <th>Kvalifikacija</th>
+          <th><span class="sr-only">Veiksmai</span></th>
         </tr>
       </thead>
       <tbody>
@@ -25,7 +25,7 @@
             <td>{{ s.kaina }} €</td>
             <td>{{ s.trukme_valandomis }} val.</td>
             <td>{{ s.reikalinga_kvalifikacija|default:"—" }}</td>
-            <td class="app-table__action"><a href="{% url 'services:service_detail' s.pk %}" class="cds--link">Peržiūrėti</a></td>
+            <td class="app-table__action"><a href="{% url 'services:service_detail' s.pk %}" class="link">Peržiūrėti</a></td>
           </tr>
         {% empty %}
           {% include "partials/table_empty.html" with colspan=5 %}

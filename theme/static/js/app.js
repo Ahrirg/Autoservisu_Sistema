@@ -1,4 +1,4 @@
-// Small behaviours Carbon's CSS-only package leaves to the app.
+// Small UI behaviours (modal, radio-toggled sections, mobile menu).
 (() => {
   // --- "Notimplemented" modal ----------------------------------------------
   const modal = document.getElementById("not-implemented-modal");
@@ -46,14 +46,13 @@
     update();
   });
 
-  // --- Side nav (small screens) ----------------------------------------------
+  // --- Mobile menu (small screens) -------------------------------------------
   const toggle = document.querySelector("[data-side-nav-toggle]");
   const sideNav = document.querySelector("[data-side-nav]");
   if (toggle && sideNav) {
     toggle.addEventListener("click", () => {
-      const expanded = sideNav.classList.toggle("cds--side-nav--expanded");
-      toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.classList.toggle("cds--header__action--active", expanded);
+      sideNav.hidden = !sideNav.hidden;
+      toggle.setAttribute("aria-expanded", String(!sideNav.hidden));
     });
   }
 })();

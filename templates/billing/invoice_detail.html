@@ -6,9 +6,9 @@
     {% url 'billing:invoice_list' as back %}{% include "partials/page_title.html" with title=invoice back_url=back back_label="Sąskaitos" %}
     <div class="app-page-header__actions">
       {% if is_vadybininkas and not invoice.apmoketa %}
-        <a href="{% url 'billing:invoice_edit' invoice.pk %}" class="cds--btn cds--btn--primary">Redaguoti</a>
+        <a href="{% url 'billing:invoice_edit' invoice.pk %}" class="btn btn-primary">Redaguoti</a>
       {% elif is_klientas and not invoice.apmoketa %}
-        <a href="{% url 'billing:invoice_pay' invoice.pk %}" class="cds--btn cds--btn--primary">Apmokėti</a>
+        <a href="{% url 'billing:invoice_pay' invoice.pk %}" class="btn btn-primary">Apmokėti</a>
       {% endif %}
     </div>
   </div>

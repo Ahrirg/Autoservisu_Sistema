@@ -2,7 +2,7 @@ from django import template
 
 register = template.Library()
 
-# Status value -> semantic tag kind (styled as Carbon tags in theme/carbon.scss)
+# Status value -> semantic tag kind (.app-tag--* in theme/static_src/src/styles.css)
 STATUS_KINDS = {
     "atliktas": "success",
     "apmoketa": "success",

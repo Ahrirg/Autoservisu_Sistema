@@ -8,17 +8,14 @@
   <form method="post" class="app-form">
     {% csrf_token %}
     <div class="app-form__body app-form__body--single">
-      <fieldset class="cds--fieldset">
-        <legend class="cds--label">Meistras</legend>
-        <div class="cds--radio-button-group cds--radio-button-group--vertical">
+      <fieldset class="form-fieldset">
+        <legend class="form-label">Meistras</legend>
+        <div class="choice-cards choice-cards--stacked">
           {% for m in masters %}
-            <div class="cds--radio-button-wrapper">
-              <input type="radio" class="cds--radio-button" id="meistras-{{ m.pk }}" name="meistras" value="{{ m.pk }}"{% if order.meistras_id == m.pk %} checked{% endif %}>
-              <label for="meistras-{{ m.pk }}" class="cds--radio-button__label">
-                <span class="cds--radio-button__appearance"></span>
-                <span class="cds--radio-button__label-text">{{ m }} · {{ m.kvalifikacija }} · {{ m.darbo_stazas }} m. · {{ m.valandinis_ikainis }} €/val.</span>
-              </label>
-            </div>
+            <label class="choice-card" for="meistras-{{ m.pk }}">
+              <input type="radio" class="radio" id="meistras-{{ m.pk }}" name="meistras" value="{{ m.pk }}"{% if order.meistras_id == m.pk %} checked{% endif %}>
+              <span>{{ m }} · {{ m.kvalifikacija }} · {{ m.darbo_stazas }} m. · {{ m.valandinis_ikainis }} €/val.</span>
+            </label>
           {% empty %}
             <p class="app-text-secondary">Šiuo metu laisvų meistrų nėra.</p>
           {% endfor %}
@@ -26,8 +23,8 @@
       </fieldset>
     </div>
     <div class="app-form__footer">
-      <a href="{% url 'orders:order_detail' order.pk %}" class="cds--btn cds--btn--secondary">Atšaukti</a>
-      <button type="submit" class="cds--btn cds--btn--primary">Priskirti</button>
+      <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-secondary">Atšaukti</a>
+      <button type="submit" class="btn btn-primary">Priskirti</button>
     </div>
   </form>
 {% endblock %}

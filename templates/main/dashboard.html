@@ -2,5 +2,17 @@
 {% block title %}Pagrindinis{% endblock %}
 {% block content %}
   <h1 class="app-greeting">Sveiki, {{ user.get_full_name|default:user.username }}!</h1>
-  <p class="app-greeting__role">UserRole: {{ role.label|default:"Administratorius" }}</p>
+  <p class="app-greeting__role">Rolė: {{ role.label|default:"Administratorius" }}</p>
+
+  {# Tos pačios navigavimo plano nuorodos kaip viršutiniame meniu – tik patogesnis išdėstymas. #}
+  <nav class="app-shortcuts" aria-label="Sparčiosios nuorodos">
+    {% for item in nav_items %}
+      {% if not item.active %}
+        <a class="app-shortcut" href="{{ item.url }}">
+          <span class="app-shortcut__label">{{ item.label }}</span>
+          <span class="app-shortcut__arrow" aria-hidden="true">→</span>
+        </a>
+      {% endif %}
+    {% endfor %}
+  </nav>
 {% endblock %}
