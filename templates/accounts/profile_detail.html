@@ -3,10 +3,12 @@
 {% block content %}
   <div class="app-page-header">
     {% url 'main:dashboard' as back %}{% include "partials/page_title.html" with title="Mano paskyra" subtitle=role.label back_url=back back_label="Pagrindinis" %}
-    <div class="app-page-header__actions">
-      <a href="{% url 'accounts:profile_delete' %}" class="btn btn-danger-outline">Šalinti paskyrą</a>
-      <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary">Redaguoti</a>
-    </div>
+    {% if is_klientas or is_vadybininkas %}
+      <div class="app-page-header__actions">
+        <a href="{% url 'accounts:profile_delete' %}" class="btn btn-danger-outline">Šalinti paskyrą</a>
+        <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary">Redaguoti</a>
+      </div>
+    {% endif %}
   </div>
   <div class="app-panel">
     <dl class="app-fields app-fields--3">
