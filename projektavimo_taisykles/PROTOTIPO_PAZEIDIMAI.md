@@ -14,7 +14,7 @@ UI, URL, teisės, formos ir modeliai daro ar žada.
 | Atsakingas | Liko 🔴 | Liko 🟠 | Liko 🟡 | Ištaisyta |
 |---|:-:|:-:|:-:|:-:|
 | [Martynas Matutis](#martynas-matutis) | 0 | 0 | 0 | 15 |
-| [Kristupas Paulauskas](#kristupas-paulauskas) | 5 | 5 | 2 | 0 |
+| [Kristupas Paulauskas](#kristupas-paulauskas) | 0 | 0 | 0 | 12 |
 | [Lukas Dargevičius](#lukas-dargevičius) | 2 | 4 | 1 | 2 |
 | [Viltė Gluoksnytė](#viltė-gluoksnytė) | 0 | 0 | 0 | 7 |
 | [Gustas Šadbaras](#gustas-šadbaras) | 0 | 4 | 1 | 0 |
@@ -49,20 +49,24 @@ Registracija, sąskaitos (sukūrimas, peržiūra, redagavimas), dalies likučių
 
 ## Kristupas Paulauskas
 
-| ID | Svarba | Vieta | Problema | Ką daryti | Būsena |
-|---|:-:|---|---|---|:-:|
-| E1 | 🔴 | `orders/views.py::assign_master`, `orders/assign_master.html` | Nėra **automatinio** mažiausiai užimto meistro parinkimo ir „siūlomo meistro“ – tik radijo mygtukų sąrašas. Tai pagrindinė funkcija „Automatinis mechaniko priskyrimas“. | Apskaičiuoti užimtumą (aktyvūs užsakymai vs `max_uzsakymu_skaicius`), rodyti siūlomą meistrą su „Patvirtinti“; *opt* „Pasirinkti kitą“ → laisvų meistrų sąrašas; jei nėra – pranešimas. | ⏳ |
-| E5 | 🔴 | `orders/forms.py::UzsakymasForm` (`busena`) | Kuriant užsakymą galima pasirinkti būseną; projekte nauja būsena visada „Naujas“. | Iš kūrimo formos pašalinti `busena`. | ⏳ |
-| E10 | 🔴 | `accounts/views.py::employee_create` | Visada kuriamas Meistras; nėra pareigų pasirinkimo; nėra slaptažodžio lauko; po sėkmės – sąrašas (turi būti darbuotojo peržiūros langas). | Pareigų pasirinkimas (Meistras / Vadybininkas) su atitinkamais laukais; redirect į `employee_detail`. | ⏳ |
-| E11 | 🔴 | `accounts/views.py::employee_edit` | Nėra *opt* „pasirinkti naujas pareigas“; redaguoti galima tik meistrus. | Pridėti pareigų keitimą, leisti redaguoti ir vadybininkus. | ⏳ |
-| E12 | 🔴 | `accounts/views.py::employee_list` | Sąraše tik meistrai; nėra paieškos pagal kriterijus. | Rodyti visus darbuotojus su pareigomis; paieškos forma. | ⏳ |
-| E6 | 🟠 | `orders/forms.py` | Užsakymas turi turėti ≥ 1 paslaugą (kardinalumas 1..*). | Forma: `paslaugos` privalomas. | ⏳ |
-| K1 | 🟠 | `orders/forms.py::UzsakymasForm` (`vizitas`) | Vizito sąraše rodomi ir vizitai, kurie jau turi užsakymą (OneToOne – išsaugoti nepavyks). Dalių pasirinkimas (`UzsakymoDalis`) dar neįgyvendintas – mygtukas „Pridėti dalis“. | Rodyti tik vizitus be užsakymo; įgyvendinti dalių + kiekio pasirinkimą (rašyti į `UzsakymoDalis`). | ⏳ |
-| E16 | 🟠 | `employee_create`, `order_create` | Po sėkmingo kūrimo turi būti rodomas naujo įrašo peržiūros langas, ne sąrašas. | Redirect į `*_detail`. | ⏳ |
-| N1 | 🟠 | `templates/accounts/login.html` | „Pamiršote slaptažodį?“ – nėra PA. | Pašalinti. | ⏳ |
-| N3 | 🟠 | `templates/accounts/employee_form.html` | TODO: prisijungimo duomenų siuntimas el. paštu – nėra PA. | Pašalinti TODO. | ⏳ |
-| N12 | 🟡 | `orders/views.py::assign_master` TODO | Kvalifikacijos tikrinimas priskiriant – DSD naudoja tik užimtumą. | Suderinti arba nedaryti. | ⏳ |
-| N13 | 🟡 | `templates/accounts/login.html` | Demo naudotojų užuomina. | Pašalinti prieš atsiskaitymą. | ⏳ |
+Prisijungimas, užsakymo sukūrimas, meistro priskyrimas, darbuotojų sukūrimas / redagavimas / peržiūra –
+**įgyvendinta pagal projektą** (`02_…`). Komandos sprendimas (2026-12-13): vadybininkas **negali sukurti kito
+vadybininko** – kuriami ir redaguojami tik meistrai, pareigų keitimo nėra (`06_…` P34). Ištaisyta:
+
+| ID | Kas padaryta |
+|---|---|
+| ✅ E1 | Automatinis priskyrimas (`apps/orders/priskyrimas.py`): laisvas – aktyvių užsakymų < `max_uzsakymu_skaicius`; siūlomas mažiausiai užimtas pagal balą (užimtumas 50 %, darbo valandos per 30 d. 25 %, uždarbis per 30 d. 25 %); „Pasirinkti kitą“ → laisvų meistrų sąrašas; nėra laisvų – pranešimas; `uzimtas` atnaujinamas automatiškai |
+| ✅ E5 | Užsakymo kūrimo formoje nėra būsenos – visada „Naujas“ (`UzsakymoKurimoForm`; redagavimo `UzsakymasForm` nepakeista) |
+| ✅ E6 | Privaloma bent viena paslauga |
+| ✅ K1 | Siūlomi tik vizitai be užsakymo; dalių ir kiekio pasirinkimas rašomas į `UzsakymoDalis`; kaina = paslaugos + dalys × kiekis; dalys rodomos užsakymo peržiūroje |
+| ✅ E10 | Darbuotojo sukūrimas: meistro duomenys + slaptažodis, el. pašto / vardo unikalumas, `administruojantis_vadybininkas`; vadybininko sukurti negalima (sprendimas) |
+| ✅ E11 | Redaguoti galima tik meistrus, pareigų keisti negalima (sprendimas, P34) |
+| ✅ E12 | Sąraše visi darbuotojai (meistrai ir vadybininkai) su pareigomis; paieška (vardas / pavardė / prisijungimo vardas / el. paštas, pareigos, kvalifikacija); „nerasta“ – pranešimas |
+| ✅ E16 | Po kūrimo – darbuotojo / užsakymo peržiūros langas |
+| ✅ N1 | Pašalintas „Pamiršote slaptažodį?“ |
+| ✅ N3 | Pašalintas TODO apie prisijungimo duomenų siuntimą el. paštu |
+| ✅ N12 | Kvalifikacija priskiriant netikrinama (DSD – tik užimtumas) |
+| ✅ N13 | Pašalinta demo naudotojų užuomina prisijungimo lange |
 
 ## Lukas Dargevičius
 

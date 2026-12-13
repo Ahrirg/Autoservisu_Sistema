@@ -190,7 +190,11 @@ darbuotoją“; esybės Naudotojas, Meistras; „Kristupo duomenų srautų diagr
   analizės diagramoje **nėra nė vienos esybės**; DSD rašo tik į Naudotojas ir Meistras (nėra Vadybininkas).
 - **Kaip pataisyti diagramą:** prie Darbuotojų valdiklio pridėti Naudotojas, Meistras, Vadybininkas abiejose analizės
   diagramose; DSD pridėti saugyklą Vadybininkas.
-- **Kaip elgtis kode:** kuriant/redaguojant leisti pasirinkti pareigas (Meistras / Vadybininkas) ir pildyti atitinkamus laukus.
+- **Kaip elgtis kode:** ~~kuriant/redaguojant leisti pasirinkti pareigas~~ – **komandos sprendimas (2026-12-13):
+  vadybininkas negali sukurti kito vadybininko.** Kuriami ir redaguojami tik meistrai, pareigų keisti negalima;
+  sąraše ir peržiūroje rodomi visi darbuotojai. Diagramose pašalinti pareigų pasirinkimą (`opt` „Kuriamas darbuotojas yra
+  meistras“, „Pasirinkti naujas darbuotojo pareigas“).
+- **Būsena:** išspręsta kode; laukia diagramų pataisymo.
 
 ### P28 🟡 „Peržiūrėti darbuotoją“: neteisingi žinučių pavadinimai
 - **Kas negerai:** `opt` [nori ieškoti] viduje žinutė „Pasirinkti darbuotoją“ (turi būti „Įvesti paieškos kriterijus“);

@@ -1,22 +1,32 @@
 {% extends "base.html" %}
-{% block title %}{{ meistras }}{% endblock %}
+{% block title %}{{ darbuotojas }}{% endblock %}
 {% block content %}
+  {# PA „Peržiūrėti darbuotoją“ (Kristupas Paulauskas) – Darbuotojo peržiūros langas #}
   <div class="app-page-header">
-    {% url 'accounts:employee_list' as back %}{% include "partials/page_title.html" with title=meistras back_url=back back_label="Darbuotojai" %}
-    <div class="app-page-header__actions">
-      <a href="{% url 'accounts:employee_edit' meistras.pk %}" class="btn btn-primary">Redaguoti</a>
-    </div>
+    {% url 'accounts:employee_list' as back %}{% include "partials/page_title.html" with title=darbuotojas subtitle=darbuotojas.get_tipas_display back_url=back back_label="Darbuotojai" %}
+    {% if yra_meistras %}
+      <div class="app-page-header__actions">
+        <a href="{% url 'accounts:employee_edit' darbuotojas.pk %}" class="btn btn-primary">Redaguoti</a>
+      </div>
+    {% endif %}
   </div>
   <div class="app-panel">
     <dl class="app-fields app-fields--3">
-      {% include "partials/field.html" with label="El. paštas" value=meistras.email %}
-      {% include "partials/field.html" with label="Prisijungimo vardas" value=meistras.username %}
-      {% include "partials/field.html" with label="Kvalifikacija" value=meistras.kvalifikacija %}
-      {% include "partials/field.html" with label="Darbo stažas (m.)" value=meistras.darbo_stazas %}
-      {% include "partials/field.html" with label="Valandinis įkainis (€)" value=meistras.valandinis_ikainis %}
-      {% include "partials/field.html" with label="Įdarbinimo data" value=meistras.idarbinimo_data|date:"Y-m-d" %}
-      {% include "partials/field.html" with label="Maks. užsakymų" value=meistras.max_uzsakymu_skaicius %}
-      {% include "partials/field.html" with label="Užimtas" value=meistras.uzimtas|yesno:"Taip,Ne" %}
+      {% include "partials/field.html" with label="Pareigos" value=darbuotojas.get_tipas_display %}
+      {% include "partials/field.html" with label="Prisijungimo vardas" value=darbuotojas.username %}
+      {% include "partials/field.html" with label="El. paštas" value=darbuotojas.email %}
+      {% include "partials/field.html" with label="Įdarbinimo data" value=darbuotojas.idarbinimo_data|date:"Y-m-d" %}
+      {% include "partials/field.html" with label="Paskyra sukurta" value=darbuotojas.sukurimo_data|date:"Y-m-d" %}
+      {% if yra_meistras %}
+        {% include "partials/field.html" with label="Kvalifikacija" value=darbuotojas.kvalifikacija %}
+        {% include "partials/field.html" with label="Darbo stažas (m.)" value=darbuotojas.darbo_stazas|stringformat:"s" %}
+        {% include "partials/field.html" with label="Valandinis įkainis (€)" value=darbuotojas.valandinis_ikainis %}
+        {% include "partials/field.html" with label="Maks. užsakymų" value=darbuotojas.max_uzsakymu_skaicius %}
+        {% include "partials/field.html" with label="Užimtas" value=darbuotojas.uzimtas|yesno:"Taip,Ne" %}
+      {% else %}
+        {% include "partials/field.html" with label="Darbo telefonas" value=darbuotojas.darbo_telefonas %}
+        {% include "partials/field.html" with label="Atlyginimas (€)" value=darbuotojas.atlyginimas %}
+      {% endif %}
     </dl>
   </div>
 {% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Naujas užsakymas{% endblock %}
+{% block content %}
+  {# PA „Sukurti užsakymą“ (Kristupas Paulauskas) – Užsakymo kūrimo langas #}
+  <div class="app-page-header">
+    {% url 'orders:order_list' as back %}{% include "partials/page_title.html" with title="Naujas užsakymas" back_url=back back_label="Užsakymai" %}
+  </div>
+  <form method="post" class="app-form" novalidate>
+    {% csrf_token %}
+    <div class="app-form__body">
+      <h2 class="app-form__section">Užsakymo duomenys</h2>
+      {% include "partials/form_fields.html" %}
+      {% if daliu_form.fields %}
+        <h2 class="app-form__section">Reikalingos dalys (nebūtina)</h2>
+        <p class="app-text-secondary col-span-full">Nurodykite kiekį tik toms dalims, kurių reikia užsakymui.</p>
+        {% include "partials/form_fields.html" with form=daliu_form %}
+      {% endif %}
+    </div>
+    <div class="app-form__footer">
+      <a href="{% url 'orders:order_list' %}" class="btn btn-secondary">Atšaukti</a>
+      <button type="submit" class="btn btn-primary">Sukurti užsakymą</button>
+    </div>
+  </form>
+{% endblock %}
