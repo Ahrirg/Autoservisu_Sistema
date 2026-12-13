@@ -204,6 +204,8 @@ LOGOUT_REDIRECT_URL = "accounts:login"
 PVM_TARIFAS = os.environ.get("PVM_TARIFAS", "0.21")
 # Stripe (PA „Apmokėti sąskaitą“, „Redaguoti sąskaitą“); tuščias – Stripe nekviečiamas
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
+# Stripe.js (mokėjimo duomenų įvedimas sąskaitos apmokėjimo lange)
+STRIPE_PUBLIC_KEY = os.environ.get("STRIPE_PUBLIC_KEY", "")
 
 
 # VIN išorinė sistema (PA „Sukurti automobilį“): NHTSA vPIC VIN dekodavimas

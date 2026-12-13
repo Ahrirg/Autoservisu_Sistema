@@ -6,6 +6,7 @@ Sąskaitos apmokėjimas (``invoice_pay``) – Lukas Dargevičius.
 
 import datetime as dt
 
+from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q
@@ -17,7 +18,7 @@ from apps.billing.forms import (
     SaskaitosRedagavimoForm,
     SaskaituPaieskaForm,
 )
-from apps.billing.models import Saskaita, israsyti_sumas
+from apps.billing.models import Mokejimas, Saskaita, israsyti_sumas
 from apps.main.roles import Role, get_role, role_required
 from apps.orders.models import Uzsakymas
 
@@ -187,9 +188,75 @@ def invoice_edit(request, pk):
 # --- Sąskaitos apmokėjimas (Lukas Dargevičius) ------------------------------
 
 
+def _uzregistruoti_mokejima(invoice: Saskaita, stripe_id: str | None) -> Saskaita:
+    """[sėkmingas] -> Mokėjimo įrašas, būsena „Apmokėta“, apmokėjimo data
+    (``06_…`` P26)."""
+    with transaction.atomic():
+        invoice = Saskaita.objects.select_for_update().get(pk=invoice.pk)
+        if invoice.apmoketa:
+            return invoice
+        today = dt.date.today()
+        Mokejimas.objects.create(
+            saskaita=invoice,
+            data=today,
+            suma=invoice.suma_su_pvm,
+            budas="Stripe" if stripe_id else "Bandomasis mokėjimas",
+            stripe_id=stripe_id,
+        )
+        invoice.busena = Saskaita.Busena.APMOKETA
+        invoice.apmokejimo_data = today
+        invoice.save(update_fields=["busena", "apmokejimo_data"])
+    return invoice
+
+
 @role_required(Role.KLIENTAS)
 def invoice_pay(request, pk):
+    """PA „Apmokėti sąskaitą“: sąskaitos apmokėjimo langas -> klientas įveda
+    mokėjimo duomenis -> lėšų nurašymo užklausa į Stripe -> [sėkmingas]
+    būsena „Apmokėta“, Mokėjimas, patvirtinimas klientui; [atmestas] klaidos
+    pranešimas.
+
+    Kortelės duomenys įvedami šiame lange per Stripe.js (Stripe Elements) –
+    jie keliauja tiesiai į Stripe, serveris gauna tik mokėjimo būdo ID.
+    Be Stripe raktų (tik ``DEBUG``) – bandomasis režimas be išorinio kvietimo.
+    """
     invoice = get_object_or_404(_invoices_for(request.user), pk=pk)
-    # full implementation goes here: create Stripe Checkout session, handle
-    # webhook -> Mokejimas record, set busena=APMOKETA and apmokejimo_data
-    return render(request, "billing/invoice_pay.html", {"invoice": invoice})
+    if invoice.apmoketa:
+        messages.info(request, "Ši sąskaita jau apmokėta.")
+        return redirect("billing:invoice_detail", invoice.pk)
+
+    if stripe_client.ijungtas():
+        rezimas = "stripe"
+    elif settings.DEBUG:
+        rezimas = "bandomasis"
+    else:
+        rezimas = None
+    context = {
+        "invoice": invoice,
+        "rezimas": rezimas,
+        "stripe_public_key": settings.STRIPE_PUBLIC_KEY,
+    }
+
+    if request.method == "POST":
+        payment_intent = request.POST.get("payment_intent", "").strip()
+        try:
+            if rezimas is None:
+                raise stripe_client.StripeKlaida("mokėjimai šiuo metu negalimi.")
+            if payment_intent:
+                rezultatas = stripe_client.patikrinti_mokejima(invoice, payment_intent)
+            else:
+                rezultatas = stripe_client.nurasyti_lesas(
+                    invoice, request.POST.get("payment_method", "").strip()
+                )
+        except stripe_client.StripeKlaida as exc:
+            messages.error(request, f"Mokėjimas atmestas: {exc}")
+        else:
+            if rezultatas.reikia_patvirtinimo:
+                # 3D Secure – klientas patvirtina naršyklėje, tada tikrinama vėl
+                context["client_secret"] = rezultatas.client_secret
+            else:
+                _uzregistruoti_mokejima(invoice, rezultatas.stripe_id)
+                messages.success(request, f"{invoice} sėkmingai apmokėta.")
+                return redirect("billing:invoice_detail", invoice.pk)
+
+    return render(request, "billing/invoice_pay.html", context)
