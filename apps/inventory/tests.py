@@ -69,31 +69,28 @@ class DaliesLikucioPerziuraTests(TestCase):
 
 def sukurti_uzsakyma(dalis, kiekis, kada: dt.date, vadybininkas, automobilis):
     vizitas = Vizitas.objects.create(
-        klientas=automobilis.savininkas,
         automobilis=automobilis,
         data=kada,
         laikas=dt.time(9, 0),
     )
-    uzsakymas = Uzsakymas.objects.create(vizitas=vizitas, vadybininkas=vadybininkas)
-    UzsakymoDalis.objects.create(uzsakymas=uzsakymas, dalis=dalis, kiekis=kiekis)
-    Uzsakymas.objects.filter(pk=uzsakymas.pk).update(
-        sukurimo_data=dt.datetime.combine(kada, dt.time(12, 0), tzinfo=dt.UTC)
+    uzsakymas = Uzsakymas.objects.create(
+        vizitas=vizitas, vadybininkas=vadybininkas, sukurimo_data=kada
     )
+    UzsakymoDalis.objects.create(uzsakymas=uzsakymas, dalis=dalis, kiekis=kiekis)
 
 
 class PrognozavimasTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        from django.contrib.auth.models import User
-
-        cls.vad = Vadybininkas.objects.create(
-            user=User.objects.create_user("vad", password="pass"),
+        cls.vad = Vadybininkas.objects.create_user(
+            "vad",
+            password="pass",
             idarbinimo_data=dt.date(2020, 1, 1),
             atlyginimas=Decimal("2000"),
             darbo_telefonas="+37060000000",
         )
-        klientas = Klientas.objects.create(
-            user=User.objects.create_user("kl", password="pass"), adresas="Vilnius"
+        klientas = Klientas.objects.create_user(
+            "kl", password="pass", adresas="Vilnius"
         )
         cls.auto = Automobilis.objects.create(
             savininkas=klientas,
@@ -106,6 +103,7 @@ class PrognozavimasTests(TestCase):
 
     def dalis(self, likutis, katalogo_nr="X-1"):
         return Dalis.objects.create(
+            vadybininkas=self.vad,
             pavadinimas="Filtras",
             katalogo_nr=katalogo_nr,
             kaina=Decimal("5"),

@@ -17,6 +17,7 @@ testavimu) – ``apps/inventory/prognozes_modeliai.py``.
 
 import datetime as dt
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import F, Sum
@@ -70,21 +71,18 @@ def savaitinis_sunaudojimas(dalis: Dalis, iki: dt.date) -> list[int]:
     7 dienos prieš ``iki``).
     """
     nuo = iki - dt.timedelta(weeks=ISTORIJOS_SAVAITES)
-    tz = timezone.get_current_timezone()
-    nuo_dt = dt.datetime.combine(nuo, dt.time.min, tzinfo=tz)
-    iki_dt = dt.datetime.combine(iki, dt.time.min, tzinfo=tz)
     savaites = [0] * ISTORIJOS_SAVAITES
     irasai = (
         UzsakymoDalis.objects.filter(
             dalis=dalis,
-            uzsakymas__sukurimo_data__gte=nuo_dt,
-            uzsakymas__sukurimo_data__lt=iki_dt,
+            uzsakymas__sukurimo_data__gte=nuo,
+            uzsakymas__sukurimo_data__lt=iki,
         )
         .values("uzsakymas__sukurimo_data")
         .annotate(kiekis=Sum("kiekis"))
     )
     for irasas in irasai:
-        diena = timezone.localtime(irasas["uzsakymas__sukurimo_data"], tz).date()
+        diena = irasas["uzsakymas__sukurimo_data"]
         nuo_pabaigos = (iki - diena).days // 7  # 0 – naujausia savaitė
         savaites[ISTORIJOS_SAVAITES - 1 - nuo_pabaigos] += irasas["kiekis"]
     return savaites
@@ -106,7 +104,11 @@ def prognozuoti_dali(dalis: Dalis, siandien: dt.date) -> DaliesRezultatas:
     if rezultatas is None:
         # alt [nepakanka duomenų]: pažymėti, kad prognozei trūksta duomenų
         prognoze = DaliesPrognoze.objects.create(
-            dalis=dalis, data=siandien, kiekis=0, patikimumas=0.0
+            dalis=dalis,
+            data=siandien,
+            kiekis=0,
+            patikimumas=Decimal("0"),
+            pakanka_duomenu=False,
         )
         dalis.prognozuojamas_poreikis = None
         dalis.save(update_fields=["prognozuojamas_poreikis"])
@@ -116,7 +118,9 @@ def prognozuoti_dali(dalis: Dalis, siandien: dt.date) -> DaliesRezultatas:
         dalis=dalis,
         data=siandien,
         kiekis=rezultatas.kiekis,
-        patikimumas=rezultatas.patikimumas,
+        # DDL: numeric(4,3)
+        patikimumas=Decimal(str(round(rezultatas.patikimumas, 3))),
+        pakanka_duomenu=True,
     )
     dalis.prognozuojamas_poreikis = rezultatas.kiekis
     dalis.save(update_fields=["prognozuojamas_poreikis"])

@@ -33,7 +33,6 @@ services:
     environment:
       RUN_MIGRATIONS: "0"
       SEED_DEMO: "0"
-      DJANGO_SUPERUSER_USERNAME: ""
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

@@ -12,7 +12,7 @@ STAFF = (Role.VADYBININKAS, Role.MEISTRAS)
 
 def _orders_for(user):
     qs = Uzsakymas.objects.select_related(
-        "vizitas__automobilis", "meistras__user", "vadybininkas__user"
+        "vizitas__automobilis__savininkas", "meistras", "vadybininkas"
     ).prefetch_related("paslaugos")
     if get_role(user) == Role.MEISTRAS:
         qs = qs.filter(meistras=user.meistras)
@@ -79,7 +79,7 @@ def assign_master(request, pk):
         # full implementation goes here: order.meistras = Meistras(pk=POST
         # ["meistras"]), check max_uzsakymu_skaicius, update uzimtas
         return prototype_submit(request, "orders:order_detail", pk)
-    masters = Meistras.objects.select_related("user").filter(uzimtas=False)
+    masters = Meistras.objects.filter(uzimtas=False)
     return render(
         request, "orders/assign_master.html", {"order": order, "masters": masters}
     )

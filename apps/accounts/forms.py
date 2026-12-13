@@ -4,9 +4,8 @@ from django.contrib.auth.forms import (
     UserCreationForm,
     UsernameField,
 )
-from django.contrib.auth.models import User
 
-from apps.accounts.models import Klientas, Meistras, Vadybininkas
+from apps.accounts.models import Klientas, Meistras, Naudotojas, Vadybininkas
 from apps.main.forms import CarbonFormMixin, DateInput
 
 USER_LABELS = {
@@ -60,7 +59,7 @@ class RegisterForm(CarbonFormMixin, UserCreationForm):
     }
 
     class Meta:
-        model = User
+        model = Naudotojas
         fields = ("username", "first_name", "last_name", "email")
         field_classes = {"username": UsernameField}
         labels = USER_LABELS
@@ -82,7 +81,7 @@ class RegisterForm(CarbonFormMixin, UserCreationForm):
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
-        if User.objects.filter(email__iexact=email).exists():
+        if Naudotojas.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError(
                 "Šis el. paštas jau užimtas.", code="email_taken"
             )
@@ -97,13 +96,30 @@ class RegisterForm(CarbonFormMixin, UserCreationForm):
         )
 
 
-class KlientoRegistracijosForm(CarbonFormMixin, forms.ModelForm):
+class _RolesForm(forms.ModelForm):
+    """Rolės laukai DB yra NULL (bendra lentelė Naudotojas), bet rolei jie
+    privalomi (DDL CHECK apribojimai) – formoje pažymimi kaip privalomi."""
+
+    privalomi: tuple[str, ...] = ()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.privalomi:
+            if name in self.fields:
+                self.fields[name].required = True
+
+
+class KlientoRegistracijosForm(CarbonFormMixin, _RolesForm):
+    privalomi = ("adresas",)
+
     class Meta:
         model = Klientas
         fields = ("adresas",)
 
 
-class VadybininkoRegistracijosForm(CarbonFormMixin, forms.ModelForm):
+class VadybininkoRegistracijosForm(CarbonFormMixin, _RolesForm):
+    privalomi = ("idarbinimo_data", "atlyginimas", "darbo_telefonas")
+
     class Meta:
         model = Vadybininkas
         fields = ("idarbinimo_data", "atlyginimas", "darbo_telefonas")
@@ -115,19 +131,37 @@ class VadybininkoRegistracijosForm(CarbonFormMixin, forms.ModelForm):
 
 class UserForm(CarbonFormMixin, forms.ModelForm):
     class Meta:
-        model = User
+        model = Naudotojas
         fields = ("first_name", "last_name", "email", "username")
         labels = USER_LABELS
 
 
-class KlientasForm(CarbonFormMixin, forms.ModelForm):
+class KlientasForm(CarbonFormMixin, _RolesForm):
+    privalomi = ("adresas",)
+
     class Meta:
         model = Klientas
         fields = ("adresas", "sutinka_gauti_pranesimus")
+        field_classes = {"sutinka_gauti_pranesimus": forms.BooleanField}
 
 
-class MeistrasForm(CarbonFormMixin, forms.ModelForm):
+class MeistrasForm(CarbonFormMixin, _RolesForm):
+    privalomi = (
+        "kvalifikacija",
+        "darbo_stazas",
+        "valandinis_ikainis",
+        "max_uzsakymu_skaicius",
+    )
+
     class Meta:
         model = Meistras
-        exclude = ("user",)
+        fields = (
+            "kvalifikacija",
+            "darbo_stazas",
+            "valandinis_ikainis",
+            "idarbinimo_data",
+            "max_uzsakymu_skaicius",
+            "uzimtas",
+        )
+        field_classes = {"uzimtas": forms.BooleanField}
         widgets = {"idarbinimo_data": DateInput()}

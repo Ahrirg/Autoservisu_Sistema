@@ -9,16 +9,16 @@ CLIENT_OR_MANAGER = (Role.KLIENTAS, Role.VADYBININKAS)
 
 
 def _cars_for(user):
-    qs = Automobilis.objects.select_related("savininkas__user")
+    qs = Automobilis.objects.select_related("savininkas")
     if get_role(user) == Role.KLIENTAS:
         qs = qs.filter(savininkas=user.klientas)
     return qs
 
 
 def _visits_for(user):
-    qs = Vizitas.objects.select_related("automobilis", "klientas__user")
+    qs = Vizitas.objects.select_related("automobilis__savininkas")
     if get_role(user) == Role.KLIENTAS:
-        qs = qs.filter(klientas=user.klientas)
+        qs = qs.filter(automobilis__savininkas=user.klientas)
     return qs
 
 

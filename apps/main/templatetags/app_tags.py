@@ -12,7 +12,7 @@ STATUS_KINDS = {
     "suplanuotas": "progress",
     "naujas": "neutral",
     "neapmoketa": "warning",
-    "laukia_daliu": "warning",
+    "laukiaDaliu": "warning",
     "uzimtas": "warning",
     "atsauktas": "danger",
     "atsaukta": "danger",

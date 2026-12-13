@@ -22,7 +22,7 @@
         <dl class="app-fields">
           <div class="app-field"><dt class="app-field__label">Būsena</dt><dd class="app-field__value">{% include "partials/status_tag.html" with value=order.busena text=order.get_busena_display %}</dd></div>
           {% include "partials/field.html" with label="Bendra kaina (€)" value=order.bendra_kaina %}
-          {% include "partials/field.html" with label="Sukurta" value=order.sukurimo_data|date:"Y-m-d H:i" %}
+          {% include "partials/field.html" with label="Sukurta" value=order.sukurimo_data|date:"Y-m-d" %}
           {% include "partials/field.html" with label="Planuojama pabaiga" value=order.planuojama_pabaigos_data|date:"Y-m-d" %}
           {% include "partials/field.html" with label="Meistras" value=order.meistras %}
           {% include "partials/field.html" with label="Vadybininkas" value=order.vadybininkas %}

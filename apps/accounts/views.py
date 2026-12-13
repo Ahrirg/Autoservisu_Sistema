@@ -56,10 +56,13 @@ def register(request):
         profilis_ok = profilio_form.is_valid()
         if form_ok and profilis_ok:
             with transaction.atomic():
-                user = form.save()
-                profilis = profilio_form.save(commit=False)
-                profilis.user = user
-                profilis.save()
+                # Viena DDL lentelė Naudotojas: naudotojo ir rolės duomenys
+                # saugomi kartu, rolė – typeSelector
+                user = form.save(commit=False)
+                user.tipas = profilio_form.Meta.model.TIPAS
+                for name, value in profilio_form.cleaned_data.items():
+                    setattr(user, name, value)
+                user.save()
             login(request, user)
             messages.success(request, "Registracija sėkminga.")
             return redirect("main:dashboard")
@@ -123,20 +126,20 @@ def profile_delete(request):
 
 @role_required(Role.VADYBININKAS)
 def employee_list(request):
-    meistrai = Meistras.objects.select_related("user").order_by("user__last_name")
+    meistrai = Meistras.objects.order_by("last_name", "first_name")
     return render(request, "accounts/employee_list.html", {"meistrai": meistrai})
 
 
 @role_required(Role.VADYBININKAS)
 def employee_detail(request, pk):
-    meistras = get_object_or_404(Meistras.objects.select_related("user"), pk=pk)
+    meistras = get_object_or_404(Meistras, pk=pk)
     return render(request, "accounts/employee_detail.html", {"meistras": meistras})
 
 
 @role_required(Role.VADYBININKAS)
 def employee_create(request):
     if request.method == "POST":
-        # full implementation goes here: create User + Meistras profile
+        # full implementation goes here: create Meistras (Naudotojas, typeSelector)
         return prototype_submit(request, "accounts:employee_list")
     return render(
         request,
@@ -147,9 +150,9 @@ def employee_create(request):
 
 @role_required(Role.VADYBININKAS)
 def employee_edit(request, pk):
-    meistras = get_object_or_404(Meistras.objects.select_related("user"), pk=pk)
+    meistras = get_object_or_404(Meistras, pk=pk)
     if request.method == "POST":
-        # full implementation goes here: validate and save User + Meistras
+        # full implementation goes here: validate and save Meistras
         return prototype_submit(request, "accounts:employee_detail", pk)
     return render(
         request,

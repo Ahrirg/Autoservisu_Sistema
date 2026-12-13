@@ -18,6 +18,7 @@ db.sqlite3
 !.env.example
 !.env.prod.example
 projektavimo_failai
-DB
+DB/*
+!DB/script.ddl
 docker-compose*.yml
 Dockerfile

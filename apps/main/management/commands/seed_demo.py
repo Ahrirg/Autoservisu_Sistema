@@ -7,7 +7,6 @@ Idempotent: re-running updates/keeps existing records.
 import datetime as dt
 from decimal import Decimal
 
-from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -21,17 +20,16 @@ from apps.vehicles.models import Automobilis, Vizitas
 PASSWORD = "pass"
 
 
-def make_user(username, first, last, *, superuser=False):
-    user, _ = User.objects.get_or_create(
-        username=username,
-        defaults={
-            "first_name": first,
-            "last_name": last,
-            "email": f"{username}@autoservisas.lt",
-        },
-    )
+def make_user(model, username, first, last, **fields):
+    """Naudotojas su role (``model`` – Klientas / Vadybininkas / Meistras proxy)."""
+    user = model.objects.filter(username=username).first() or model(username=username)
+    user.first_name = first
+    user.last_name = last
+    user.email = f"{username}@autoservisas.lt"
+    for name, value in fields.items():
+        if user.pk is None or getattr(user, name) in (None, ""):
+            setattr(user, name, value)
     user.set_password(PASSWORD)  # bypasses password validators on purpose (demo)
-    user.is_staff = user.is_superuser = superuser
     user.save()
     return user
 
@@ -43,58 +41,58 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         today = dt.date.today()
 
-        make_user("admin", "Admin", "Adminas", superuser=True)
-
-        # --- Users / roles ---------------------------------------------------
-        k1, _ = Klientas.objects.get_or_create(
-            user=make_user("user1", "Jonas", "Jonaitis"),
-            defaults={"adresas": "Gedimino pr. 1, Vilnius"},
+        # --- Users / roles (viena DDL lentelė Naudotojas, rolė – typeSelector)
+        k1 = make_user(
+            Klientas, "user1", "Jonas", "Jonaitis", adresas="Gedimino pr. 1, Vilnius"
         )
-        k2, _ = Klientas.objects.get_or_create(
-            user=make_user("user2", "Ona", "Onaitė"),
-            defaults={"adresas": "Laisvės al. 10, Kaunas"},
+        k2 = make_user(
+            Klientas, "user2", "Ona", "Onaitė", adresas="Laisvės al. 10, Kaunas"
         )
-        vad, _ = Vadybininkas.objects.get_or_create(
-            user=make_user("vadybininkas", "Rasa", "Rasaitė"),
-            defaults={
-                "idarbinimo_data": dt.date(2021, 3, 1),
-                "atlyginimas": Decimal("2100"),
-                "darbo_telefonas": "+37060000001",
-            },
+        vad = make_user(
+            Vadybininkas,
+            "vadybininkas",
+            "Rasa",
+            "Rasaitė",
+            idarbinimo_data=dt.date(2021, 3, 1),
+            atlyginimas=Decimal("2100"),
+            darbo_telefonas="+37060000001",
         )
-        m1, _ = Meistras.objects.get_or_create(
-            user=make_user("meistras", "Petras", "Petraitis"),
-            defaults={
-                "kvalifikacija": "Variklių remontas",
-                "darbo_stazas": 8,
-                "valandinis_ikainis": Decimal("35"),
-                "idarbinimo_data": dt.date(2019, 5, 1),
-                "uzimtas": True,
-            },
+        m1 = make_user(
+            Meistras,
+            "meistras",
+            "Petras",
+            "Petraitis",
+            kvalifikacija="Variklių remontas",
+            darbo_stazas=8,
+            valandinis_ikainis=Decimal("35"),
+            idarbinimo_data=dt.date(2019, 5, 1),
+            uzimtas=True,
         )
-        Meistras.objects.get_or_create(
-            user=make_user("meistras2", "Tomas", "Tomaitis"),
-            defaults={
-                "kvalifikacija": "Elektronika ir diagnostika",
-                "darbo_stazas": 4,
-                "valandinis_ikainis": Decimal("30"),
-                "idarbinimo_data": dt.date(2022, 9, 1),
-            },
+        make_user(
+            Meistras,
+            "meistras2",
+            "Tomas",
+            "Tomaitis",
+            kvalifikacija="Elektronika ir diagnostika",
+            darbo_stazas=4,
+            valandinis_ikainis=Decimal("30"),
+            idarbinimo_data=dt.date(2022, 9, 1),
         )
-        Meistras.objects.get_or_create(
-            user=make_user("meistras3", "Lukas", "Lukaitis"),
-            defaults={
-                "kvalifikacija": "Važiuoklė ir stabdžiai",
-                "darbo_stazas": 2,
-                "valandinis_ikainis": Decimal("25"),
-                "idarbinimo_data": dt.date(2024, 1, 15),
-            },
+        make_user(
+            Meistras,
+            "meistras3",
+            "Lukas",
+            "Lukaitis",
+            kvalifikacija="Važiuoklė ir stabdžiai",
+            darbo_stazas=2,
+            valandinis_ikainis=Decimal("25"),
+            idarbinimo_data=dt.date(2024, 1, 15),
         )
 
         # --- Catalogue -------------------------------------------------------
         services = {}
         for name, price, hours, qual in [
-            ("Tepalų keitimas", "45.00", "0.5", ""),
+            ("Tepalų keitimas", "45.00", "0.5", None),
             ("Stabdžių kaladėlių keitimas", "80.00", "1.5", "Važiuoklė ir stabdžiai"),
             ("Kompiuterinė diagnostika", "35.00", "1.0", "Elektronika ir diagnostika"),
             ("Paskirstymo diržo keitimas", "320.00", "4.0", "Variklių remontas"),
@@ -191,7 +189,7 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 "Demo data ready. Users (password 'pass'): user1, user2 (klientai), "
-                "vadybininkas, meistras, meistras2, meistras3, admin (superuser)."
+                "vadybininkas, meistras, meistras2, meistras3."
             )
         )
 
@@ -199,8 +197,8 @@ class Command(BaseCommand):
         """Visits, orders (each linked to its own visit), used parts, invoices."""
 
         def visit(klientas, car, days, busena, problema, hour=9):
+            assert car.savininkas_id == klientas.pk  # klientas – auto savininkas
             return Vizitas.objects.create(
-                klientas=klientas,
                 automobilis=car,
                 data=today + dt.timedelta(days=days),
                 laikas=dt.time(hour, 0),
@@ -211,6 +209,7 @@ class Command(BaseCommand):
         def order(vizitas, *, busena, kaina, paslaugos=(), dalys=(), **kwargs):
             o = Uzsakymas.objects.create(
                 vizitas=vizitas,
+                sukurimo_data=vizitas.data,
                 vadybininkas=vad,
                 busena=busena,
                 bendra_kaina=Decimal(kaina),
@@ -221,9 +220,6 @@ class Command(BaseCommand):
                 UzsakymoDalis.objects.create(
                     uzsakymas=o, dalis=parts[cat], kiekis=kiekis
                 )
-            # sukurimo_data is auto_now_add: move it to the visit date
-            created = dt.datetime.combine(vizitas.data, dt.time(10, 0), tzinfo=dt.UTC)
-            Uzsakymas.objects.filter(pk=o.pk).update(sukurimo_data=created)
             return o
 
         V, U = Vizitas.Busena, Uzsakymas.Busena

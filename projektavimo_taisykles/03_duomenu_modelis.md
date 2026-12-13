@@ -3,6 +3,10 @@
 Šaltiniai: modelio „Esybių klasių diagrama“ (paketas „2 Esybių klasės“), SQL diagrama (paketas
 „7 Duomenų bazės schema“) ir jos sugeneruotas `DB/script.ddl`. Atsakingas – pagal spalvą esybių diagramoje.
 
+**DB kūrimas:** domeno lentelės kuriamos **iš `DB/script.ddl`**, ne Django migracijomis (`migrate` pirma paleidžia
+DDL – `apps/main/db_schema.py`). Visi domeno modeliai – `managed = False` su `db_table` / `db_column` pagal DDL.
+Pakeitus DDL: pakeisti `DB/script.ddl`, pataisyti modelius, perkurti DB (`docker compose down -v`).
+
 **Taisyklės:**
 - Django modeliai turi atitikti šias esybes. Naujų esybių ar laukų **nepridėti** be komandos sprendimo (išimtis –
   `UzsakymoDalis`, žr. žemiau); suprojektuotų – neišmesti.
@@ -15,10 +19,10 @@
 
 | Esybė | Atsakingas | Django modelis |
 |---|---|---|
-| Naudotojas | Kristupas | `django.contrib.auth.User` + profilis |
-| Meistras | Kristupas | `accounts.Meistras` |
-| Klientas | Martynas | `accounts.Klientas` |
-| Vadybininkas | Lukas | `accounts.Vadybininkas` |
+| Naudotojas | Kristupas | `accounts.Naudotojas` (`AUTH_USER_MODEL`, DDL lentelė `Naudotojas`) |
+| Meistras | Kristupas | `accounts.Meistras` (proxy, `typeSelector = 'Meistras'`) |
+| Klientas | Martynas | `accounts.Klientas` (proxy, `typeSelector = 'Klientas'`) |
+| Vadybininkas | Lukas | `accounts.Vadybininkas` (proxy, `typeSelector = 'Vadybininkas'`) |
 | Automobilis | Viltė | `vehicles.Automobilis` |
 | Vizitas | Lukas | `vehicles.Vizitas` |
 | Paslauga | Gustas | `services.Paslauga` |
@@ -34,13 +38,15 @@
 ### Naudotojas (abstrakti bazė; paveldi Klientas, Vadybininkas, Meistras)
 | Atributas | Modelyje | Privalomas (DDL) | Kode |
 |---|---|:-:|---|
-| vardas | String | ✅ | `User.first_name` |
-| pavardė | String | ✅ | `User.last_name` |
-| elPastas | String | ✅ | `User.email` (registruojant – unikalus) |
-| prisijungimoVardas | String | ✅ | `User.username` |
-| slaptazodis | String | ✅ | `User.password` (hash) |
-| role | String | ✅ | išvedama iš profilio (`apps/main/roles.py`); DDL dar turi `typeSelector` (P14) |
-| sukurimoData | date, default CURRENT_DATE | ✅ | `User.date_joined` |
+| vardas | String | ✅ | `first_name` |
+| pavardė | String | ✅ | `last_name` |
+| elPastas | String | ✅ | `email` (registruojant – unikalus) |
+| prisijungimoVardas | String | ✅ | `username` (unikalus formose) |
+| slaptazodis | String | ✅ | `password` (Django hash) |
+| typeSelector | String | ✅ | `tipas` – rolė (`Klientas` / `Vadybininkas` / `Meistras`); `apps/main/roles.py` |
+| sukurimoData | date | ✅ | `sukurimo_data` |
+
+Visų rolių laukai – toje pačioje lentelėje (DB NULL), rolei privalomus tikrina DDL `CHECK` ir rolės formos.
 
 ### Klientas
 | Atributas | Modelyje | Privalomas | Kode |
@@ -122,7 +128,8 @@
 |---|---|:-:|---|
 | data | date | ✅ | `data` |
 | kiekis | int | ✅ | `kiekis` (poreikis 4 savaitėms) |
-| patikimumas | float | ✅ | `patikimumas` (0–1; `0` + `kiekis=0` = trūksta duomenų, P18) |
+| patikimumas | numeric(4,3) | ✅ | `patikimumas` (0–1, Decimal) |
+| pakankaDuomenu | boolean, default true | ✅ | `pakanka_duomenu` (`False` = prognozei trūksta duomenų, P18) |
 
 ### Sąskaita
 | Atributas | Modelyje | Privalomas | Kode |
@@ -132,7 +139,6 @@
 | suma | float | ✅ | `suma` (be PVM) |
 | pvmSuma | float | ✅ | `pvm_suma` |
 | busena | String, default 'Neapmoketa' | ✅ | `busena`: tik `neapmoketa` / `apmoketa` |
-| stripeMokejimoId | Integer | ❌ | `stripe_mokejimo_id` – **tekstas** (P8) |
 | apmokejimoData | date | ❌ | `apmokejimo_data` |
 
 ### Mokėjimas
@@ -141,14 +147,14 @@
 | data | date | ✅ | `data` |
 | suma | float | ✅ | `suma` |
 | budas | String | ✅ | `budas` |
-| stripeId | int | ❌ | `stripe_id` – tekstas (P8, P17) |
+| stripeId | String | ❌ | `stripe_id`; sąskaitos Stripe ID – `Saskaita.stripe_mokejimo_id` (savybė, paskutinis mokėjimas) |
 
 ### UžsakymoDalis (pridėta – `06_…` P5)
 | Atributas | Tipas | Privalomas | Kode |
 |---|---|:-:|---|
 | kiekis | int `{>= 1}` | ✅ | `kiekis` |
 
-Užsakymas 0..* — naudoja — 0..* Dalis; unikali pora (užsakymas, dalis). Naudoja „Sukurti užsakymą“ (pasirinktos dalys),
+Užsakymas 0..* — naudoja — 0..* Dalis; pirminis raktas – pora (dalis, užsakymas). Naudoja „Sukurti užsakymą“ (pasirinktos dalys),
 „Prognozuoti dalies poreikį“ (sunaudojimo istorija), „Peržiūrėti užsakymą“.
 
 ## Ryšiai
@@ -156,7 +162,7 @@ Užsakymas 0..* — naudoja — 0..* Dalis; unikali pora (užsakymas, dalis). Na
 | Ryšys (pavadinimas) | Kardinalumas | DB | Kode |
 |---|---|---|---|
 | Klientas — **valdo** — Automobilis | 1 — 0..* | `fk_Klientas` NOT NULL | `Automobilis.savininkas` |
-| Klientas — **valdo** — Vizitas | 1 — 0..* | `fk_Klientas` NOT NULL | `Vizitas.klientas` (perteklinis – P10) |
+| Klientas — Vizitas | per automobilį | DDL rakto nėra | `Vizitas.klientas` – savybė (`automobilis.savininkas`) |
 | Automobilis — **turi** — Vizitas | 1 — 0..* | `fk_Automobilis` NOT NULL | `Vizitas.automobilis` |
 | Vizitas — **susietas su** — Užsakymas | 1 — 0..1 | `fk_Vizitas` NOT NULL UNIQUE | `Uzsakymas.vizitas` (OneToOne) |
 | Paslauga — **turi** — Užsakymas | 1..* — 0..* | lentelė `UzsakymoPaslauga` | `Uzsakymas.paslaugos` (M2M; ≥ 1 paslauga) |
@@ -165,15 +171,16 @@ Užsakymas 0..* — naudoja — 0..* Dalis; unikali pora (užsakymas, dalis). Na
 | Sąskaita — **apmokama** — Mokėjimas | 1 — 0..* | `fk_Saskaita` NOT NULL | `Mokejimas.saskaita` |
 | Dalis — **turi** — Dalies prognozė | 1 — 0..* | `fk_Dalis` NOT NULL | `DaliesPrognoze.dalis` |
 | Užsakymas — *naudoja* — Dalis (pridėta) | 0..* — 0..* | `UzsakymoDalis` | `Uzsakymas.dalys` (through) |
-| Vadybininkas — **valdo** — Meistras | 1 — 0..* | `Naudotojas.fk_Vadybininkas` | `Meistras.vadybininkas` (neprivalomas) |
-| Vadybininkas — **valdo** — Automobilis / Vizitas / Paslauga / Dalis | 1 — 0..* | NOT NULL (Vizitas – NULL) | neprivalomi, `editable=False` (P12) |
+| Vadybininkas — **administruoja** — Naudotojas | 1 — 0..* | `Naudotojas.fk_Vadybininkas` NULL | `Naudotojas.administruojantis_vadybininkas` |
+| Vadybininkas — Automobilis / Vizitas | 1 — 0..* | NULL | `vadybininkas`, neprivalomas, `editable=False` |
+| Vadybininkas — Paslauga / Dalis | 1 — 0..* | NOT NULL | `vadybininkas`, privalomas, `editable=False` (nustato vaizdas) |
 | Vadybininkas — **valdo** — Užsakymas | 1 — 0..* | NOT NULL | `Uzsakymas.vadybininkas` (privalomas) |
 | Vadybininkas — **valdo** — Sąskaita | 1 — 0..* | NOT NULL | `Saskaita.vadybininkas` (privalomas) |
-| Meistras — **valdo** — Dalis | 1 — 0..* | `fk_Meistras` NOT NULL | neprivalomas, `editable=False` (P12) |
 
 Pastabos:
 - **Automobilis užsakymui** – per vizitą: `uzsakymas.vizitas.automobilis` (savybė `uzsakymas.automobilis`, P4).
-- **Klientas** – per vizitą / automobilį: `uzsakymas.vizitas.klientas`.
+- **Klientas** – per automobilį: `vizitas.klientas` = `vizitas.automobilis.savininkas` (filtruoti
+  `automobilis__savininkas=...`).
 
 ## Įgyvendinimo susitarimai
 

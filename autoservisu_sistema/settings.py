@@ -103,6 +103,10 @@ WSGI_APPLICATION = "autoservisu_sistema.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# Domeno lentelės kuriamos iš DB/script.ddl (apps/main/db_schema.py), ne Django
+# migracijomis. PostgreSQL schema – iš DDL „CREATE SCHEMA EsybiuKlases“.
+DB_SCHEMA = os.environ.get("DB_SCHEMA", "esybiuklases")
+
 # PostgreSQL when DB_HOST is set (Docker dev / prod), otherwise local SQLite.
 if os.environ.get("DB_HOST"):
     DATABASES = {
@@ -114,7 +118,12 @@ if os.environ.get("DB_HOST"):
             "HOST": os.environ["DB_HOST"],
             "PORT": os.environ.get("DB_PORT", "5432"),
             "CONN_MAX_AGE": int(os.environ.get("DB_CONN_MAX_AGE", "60")),
-            "OPTIONS": {"sslmode": os.environ.get("DB_SSLMODE", "prefer")},
+            "OPTIONS": {
+                "sslmode": os.environ.get("DB_SSLMODE", "prefer"),
+                # Domeno lentelės yra DDL schemoje (DB/script.ddl: CREATE SCHEMA
+                # EsybiuKlases), Django techninės lentelės – public schemoje.
+                "options": f"-c search_path=public,{DB_SCHEMA}",
+            },
         }
     }
 else:
@@ -179,6 +188,11 @@ TAILWIND_APP_NAME = "theme"
 
 # Auth
 
+# Naudotojas (DDL lentelė Naudotojas, typeSelector – rolė)
+AUTH_USER_MODEL = "accounts.Naudotojas"
+# Django /admin/ – tik kūrėjų įrankis (administratoriaus rolės sistemoje nėra):
+# prisijungimo vardai, kuriems leidžiama į /admin/
+ADMIN_NAUDOTOJAI = env_list("DJANGO_ADMIN_NAUDOTOJAI")
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "main:dashboard"
 LOGOUT_REDIRECT_URL = "accounts:login"

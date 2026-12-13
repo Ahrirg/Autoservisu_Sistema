@@ -1,6 +1,9 @@
 #!/bin/sh
-# Container start-up: wait for PostgreSQL, migrate, optionally seed demo data
-# and create a superuser, then run the given command (runserver / gunicorn).
+# Container start-up: wait for PostgreSQL, migrate, optionally seed demo data,
+# then run the given command (runserver / gunicorn).
+#
+# `migrate` pirmiausia sukuria domeno lenteles iš DB/script.ddl (jei jų dar nėra,
+# žr. apps/main/db_schema.py), o Django migracijos kuria tik techines lenteles.
 set -e
 
 if [ -n "$DB_HOST" ]; then
@@ -43,12 +46,6 @@ fi
 if [ "${SEED_DEMO:-0}" = "1" ]; then
     echo "Pildomi demo duomenys (seed_demo) ..."
     python manage.py seed_demo
-fi
-
-if [ -n "$DJANGO_SUPERUSER_USERNAME" ] && [ -n "$DJANGO_SUPERUSER_PASSWORD" ]; then
-    python manage.py createsuperuser --noinput 2>/dev/null \
-        && echo "Sukurtas superuser ${DJANGO_SUPERUSER_USERNAME}." \
-        || echo "Superuser ${DJANGO_SUPERUSER_USERNAME} jau yra."
 fi
 
 exec "$@"

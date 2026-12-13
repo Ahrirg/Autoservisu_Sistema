@@ -9,8 +9,8 @@
   </div>
   <div class="app-panel">
     <dl class="app-fields app-fields--3">
-      {% include "partials/field.html" with label="El. paštas" value=meistras.user.email %}
-      {% include "partials/field.html" with label="Prisijungimo vardas" value=meistras.user.username %}
+      {% include "partials/field.html" with label="El. paštas" value=meistras.email %}
+      {% include "partials/field.html" with label="Prisijungimo vardas" value=meistras.username %}
       {% include "partials/field.html" with label="Kvalifikacija" value=meistras.kvalifikacija %}
       {% include "partials/field.html" with label="Darbo stažas (m.)" value=meistras.darbo_stazas %}
       {% include "partials/field.html" with label="Valandinis įkainis (€)" value=meistras.valandinis_ikainis %}

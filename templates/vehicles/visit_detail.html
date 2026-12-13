@@ -17,7 +17,7 @@
       <div class="app-field"><dt class="app-field__label">Būsena</dt><dd class="app-field__value">{% include "partials/status_tag.html" with value=visit.busena text=visit.get_busena_display %}</dd></div>
       <div class="app-field"><dt class="app-field__label">Automobilis</dt><dd class="app-field__value"><a href="{% url 'vehicles:car_detail' visit.automobilis.pk %}" class="link">{{ visit.automobilis }}</a></dd></div>
       {% include "partials/field.html" with label="Klientas" value=visit.klientas %}
-      {% include "partials/field.html" with label="Sukurta" value=visit.sukurimo_data|date:"Y-m-d H:i" %}
+      {% include "partials/field.html" with label="Sukurta" value=visit.sukurimo_data|date:"Y-m-d" %}
       {% include "partials/field.html" with label="Problemos aprašymas" value=visit.problemos_aprasymas wide=True %}
     </dl>
   </div>

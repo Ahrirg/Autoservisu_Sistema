@@ -2,7 +2,8 @@
 #   docker compose up --build
 #   -> http://localhost:8000  (demo naudotojai: user1, vadybininkas, meistras, ... / pass)
 #
-# Duomenys išlieka `pgdata` tome. Švari DB: docker compose down -v
+# Domeno lentelės kuriamos iš DB/script.ddl (žr. apps/main/db_schema.py).
+# Duomenys išlieka `pgdata` tome. Švari DB (pvz. pakeitus DDL): docker compose down -v
 
 name: autoservisas-dev
 
@@ -41,6 +42,8 @@ services:
       DJANGO_DEBUG: "True"
       DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,0.0.0.0,[::1]"
       SEED_DEMO: "1"
+      # /admin/ (kūrėjų įrankis) – leidžiama šiems naudotojams
+      DJANGO_ADMIN_NAUDOTOJAI: "vadybininkas"
     ports:
       - "${WEB_PORT:-8000}:8000"
     volumes:

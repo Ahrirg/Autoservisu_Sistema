@@ -1,5 +1,7 @@
 from django.contrib import admin
 
-from apps.orders.models import Uzsakymas, UzsakymoDalis
+from apps.orders.models import Uzsakymas
 
-admin.site.register([Uzsakymas, UzsakymoDalis])
+# UzsakymoDalis / UzsakymoPaslauga turi sudėtinius pirminius raktus (DDL),
+# Django admin jų nepalaiko.
+admin.site.register(Uzsakymas)

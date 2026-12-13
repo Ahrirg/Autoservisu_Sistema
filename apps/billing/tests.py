@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from apps.billing import stripe_client
-from apps.billing.models import Saskaita, israsyti_sumas
+from apps.billing.models import Mokejimas, Saskaita, israsyti_sumas
 from apps.orders.models import Uzsakymas
 
 
@@ -47,9 +47,9 @@ class SaskaitosPerziuraTests(SaskaitosTestBase):
         response = self.client.get(reverse("billing:invoice_list"))
         invoices = list(response.context["invoices"])
         self.assertTrue(invoices)
-        self.assertTrue(all(i.klientas.user.username == "user2" for i in invoices))
+        self.assertTrue(all(i.klientas.username == "user2" for i in invoices))
         svetima = Saskaita.objects.exclude(
-            uzsakymas__vizitas__klientas__user__username="user2"
+            uzsakymas__vizitas__automobilis__savininkas__username="user2"
         )[0]
         detail = reverse("billing:invoice_detail", args=[svetima.pk])
         self.assertEqual(self.client.get(detail).status_code, 404)
@@ -70,10 +70,7 @@ class SaskaitosPerziuraTests(SaskaitosTestBase):
         self.assertIn(self.neapmoketa, response.context["invoices"])
         response = self.client.get(url, {"q": "Onaitė"})
         self.assertTrue(
-            all(
-                i.klientas.user.last_name == "Onaitė"
-                for i in response.context["invoices"]
-            )
+            all(i.klientas.last_name == "Onaitė" for i in response.context["invoices"])
         )
 
     def test_filtravimas_pagal_datas(self):
@@ -149,7 +146,7 @@ class SaskaitosKurimasTests(SaskaitosTestBase):
         self.assertContains(response, "sėkmingai sukurta")
         self.assertEqual(saskaita.busena, Saskaita.Busena.NEAPMOKETA)
         self.assertEqual(saskaita.suma_su_pvm, self.be_saskaitos.bendra_kaina)
-        self.assertEqual(saskaita.vadybininkas.user.username, "vadybininkas")
+        self.assertEqual(saskaita.vadybininkas.username, "vadybininkas")
 
     def test_neteisingi_duomenys(self):
         self.login("vadybininkas")
@@ -180,6 +177,17 @@ class SaskaitosKurimasTests(SaskaitosTestBase):
 
 
 class SaskaitosRedagavimasTests(SaskaitosTestBase):
+    @staticmethod
+    def stripe_mokejimas(saskaita, stripe_id):
+        """DDL: Stripe mokėjimo ID saugomas Mokėjimo įraše (``stripeId``)."""
+        Mokejimas.objects.create(
+            saskaita=saskaita,
+            data=saskaita.israsymo_data,
+            suma=saskaita.suma_su_pvm,
+            budas="Stripe",
+            stripe_id=stripe_id,
+        )
+
     def url(self, saskaita):
         return reverse("billing:invoice_edit", args=[saskaita.pk])
 
@@ -233,9 +241,7 @@ class SaskaitosRedagavimasTests(SaskaitosTestBase):
 
     @override_settings(STRIPE_SECRET_KEY="sk_test_x")
     def test_nauji_duomenys_siunciami_i_stripe(self):
-        Saskaita.objects.filter(pk=self.neapmoketa.pk).update(
-            stripe_mokejimo_id="pi_123"
-        )
+        self.stripe_mokejimas(self.neapmoketa, "pi_123")
         self.login("vadybininkas")
         with mock.patch.object(stripe_client, "_uzklausa", return_value={}) as uzklausa:
             self.client.post(self.url(self.neapmoketa), self.duomenys(self.neapmoketa))
@@ -245,9 +251,7 @@ class SaskaitosRedagavimasTests(SaskaitosTestBase):
 
     @override_settings(STRIPE_SECRET_KEY="sk_test_x")
     def test_stripe_klaida_atsaukia_pakeitimus(self):
-        Saskaita.objects.filter(pk=self.neapmoketa.pk).update(
-            stripe_mokejimo_id="pi_123"
-        )
+        self.stripe_mokejimas(self.neapmoketa, "pi_123")
         self.login("vadybininkas")
         klaida = stripe_client.StripeKlaida("No such payment_intent")
         with mock.patch.object(stripe_client, "_uzklausa", side_effect=klaida):

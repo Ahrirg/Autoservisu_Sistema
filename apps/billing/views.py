@@ -26,12 +26,11 @@ APMOKEJIMO_TERMINAS_DIENOMIS = 14
 
 
 def _invoices_for(user):
-    qs = Saskaita.objects.select_related(
-        "uzsakymas__vizitas__automobilis", "uzsakymas__vizitas__klientas__user"
-    )
+    qs = Saskaita.objects.select_related("uzsakymas__vizitas__automobilis__savininkas")
     if get_role(user) == Role.KLIENTAS:
-        # Klientas mato tik savo sąskaitas (Klientas valdo Vizitas -> Užsakymas)
-        qs = qs.filter(uzsakymas__vizitas__klientas=user.klientas)
+        # Klientas mato tik savo sąskaitas (Klientas -> Automobilis -> Vizitas ->
+        # Užsakymas)
+        qs = qs.filter(uzsakymas__vizitas__automobilis__savininkas=user.klientas)
     return qs
 
 
@@ -41,8 +40,8 @@ def _filtruoti(qs, form: SaskaituPaieskaForm):
     data = form.cleaned_data
     if q := data["q"].strip().lstrip("#"):
         conditions = (
-            Q(uzsakymas__vizitas__klientas__user__first_name__icontains=q)
-            | Q(uzsakymas__vizitas__klientas__user__last_name__icontains=q)
+            Q(uzsakymas__vizitas__automobilis__savininkas__first_name__icontains=q)
+            | Q(uzsakymas__vizitas__automobilis__savininkas__last_name__icontains=q)
             | Q(uzsakymas__vizitas__automobilis__valstybinis_nr__icontains=q)
         )
         if q.isdigit():
@@ -85,7 +84,7 @@ def invoice_detail(request, pk):
 def _uzsakymai_be_saskaitos():
     return (
         Uzsakymas.objects.filter(saskaita__isnull=True)
-        .select_related("vizitas__automobilis", "vizitas__klientas__user")
+        .select_related("vizitas__automobilis__savininkas")
         .order_by("-sukurimo_data")
     )
 
@@ -104,9 +103,7 @@ def invoice_create(request):
         )
 
     order = get_object_or_404(
-        Uzsakymas.objects.select_related(
-            "vizitas__automobilis", "vizitas__klientas__user"
-        ),
+        Uzsakymas.objects.select_related("vizitas__automobilis__savininkas"),
         pk=uzsakymo_pk,
     )
     esama = Saskaita.objects.filter(uzsakymas=order).first()
