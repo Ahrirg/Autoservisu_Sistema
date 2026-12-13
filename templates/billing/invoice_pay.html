@@ -4,18 +4,102 @@
   <div class="app-page-header">
     {% url 'billing:invoice_detail' invoice.pk as back %}{% include "partials/page_title.html" with title="Sąskaitos apmokėjimas" subtitle=invoice back_url=back back_label="Sąskaita" %}
   </div>
-  <div class="app-form">
-    <div class="app-form__body app-form__body--single">
-      <div>
+  <form method="post" class="app-form" id="mokejimo-forma" novalidate
+        {% if rezimas == "stripe" %}data-stripe-key="{{ stripe_public_key }}"{% endif %}
+        {% if client_secret %}data-client-secret="{{ client_secret }}"{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="payment_method" value="">
+    <input type="hidden" name="payment_intent" value="">
+    <div class="app-form__body">
+      <div class="col-span-full">
         <p class="app-field__label">Mokėtina suma</p>
         <p class="app-metric">{{ invoice.suma_su_pvm }} <span class="app-metric__unit">€</span></p>
         <p class="app-text-secondary">Apmokėti iki {{ invoice.apmokejimo_terminas|date:"Y-m-d" }}</p>
       </div>
+      {% if rezimas == "stripe" %}
+        {# Stripe Elements – kortelės duomenys keliauja tiesiai į Stripe #}
+        <div class="form-field col-span-full">
+          <label for="korteles-numeris" class="form-label">Kortelės numeris</label>
+          <div id="korteles-numeris" class="input" data-stripe-laukas="cardNumber"></div>
+          <p class="form-error" data-klaida="cardNumber" role="alert"></p>
+        </div>
+        <div class="form-field">
+          <label for="korteles-galiojimas" class="form-label">Galioja iki (mėn. / metai)</label>
+          <div id="korteles-galiojimas" class="input" data-stripe-laukas="cardExpiry"></div>
+          <p class="form-error" data-klaida="cardExpiry" role="alert"></p>
+        </div>
+        <div class="form-field">
+          <label for="korteles-cvc" class="form-label">CVC</label>
+          <div id="korteles-cvc" class="input" data-stripe-laukas="cardCvc"></div>
+          <p class="form-error" data-klaida="cardCvc" role="alert"></p>
+        </div>
+        <p class="form-error col-span-full" id="korteles-klaida" role="alert"></p>
+      {% elif rezimas == "bandomasis" %}
+        <div class="col-span-full">
+          {% include "partials/alert.html" with kind="info" title="Bandomasis režimas" text="Stripe raktai nenustatyti – mokėjimas bus užregistruotas be tikro lėšų nurašymo." role="status" %}
+        </div>
+      {% else %}
+        <div class="col-span-full">
+          {% include "partials/alert.html" with kind="warning" text="Mokėjimai šiuo metu negalimi. Bandykite vėliau." %}
+        </div>
+      {% endif %}
     </div>
     <div class="app-form__footer">
       <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="btn btn-secondary">Atšaukti</a>
-      <!-- full implementation goes here: POST -> stripe.checkout.Session.create(...), redirect to session.url; webhook marks invoice paid -->
-      <button type="button" class="btn btn-primary" data-not-implemented="Stripe mokėjimas">Mokėti su Stripe</button>
+      <button type="submit" class="btn btn-primary" id="mokejimo-mygtukas"{% if not rezimas %} disabled{% endif %}>Mokėti {{ invoice.suma_su_pvm }} €</button>
     </div>
-  </div>
+  </form>
+  {% if rezimas == "stripe" %}
+    {# Stripe.js privaloma krauti tiesiai iš js.stripe.com (PCI DSS) #}
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+      (() => {
+        const form = document.getElementById("mokejimo-forma");
+        const button = document.getElementById("mokejimo-mygtukas");
+        const klaida = document.getElementById("korteles-klaida");
+        const stripe = Stripe(form.dataset.stripeKey, { locale: "lt" });
+        const elements = stripe.elements();
+        const style = { base: { fontSize: "14px", color: "#161616" } };
+        // Trys atskiri laukai: kortelės numeris, galiojimo data, CVC
+        const laukai = {};
+        form.querySelectorAll("[data-stripe-laukas]").forEach((vieta) => {
+          const tipas = vieta.dataset.stripeLaukas;
+          const laukas = elements.create(tipas, tipas === "cardNumber" ? { style, showIcon: true } : { style });
+          laukas.mount(vieta);
+          laukas.on("change", (e) => {
+            form.querySelector(`[data-klaida="${tipas}"]`).textContent = e.error ? e.error.message : "";
+          });
+          laukai[tipas] = laukas;
+        });
+
+        // Bankas prašo papildomo patvirtinimo (3D Secure)
+        const clientSecret = form.dataset.clientSecret;
+        if (clientSecret) {
+          button.disabled = true;
+          stripe.handleNextAction({ clientSecret }).then(({ error, paymentIntent }) => {
+            if (error) {
+              klaida.textContent = error.message;
+              button.disabled = false;
+              return;
+            }
+            form.elements.payment_intent.value = paymentIntent.id;
+            form.submit();
+          });
+        }
+
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          button.disabled = true;
+          const { paymentMethod, error } = await stripe.createPaymentMethod({ type: "card", card: laukai.cardNumber });
+          if (error) {
+            klaida.textContent = error.message;
+            button.disabled = false;
+            return;
+          }
+          form.elements.payment_method.value = paymentMethod.id;
+          form.submit();
+        });
+      })();
+    </script>
+  {% endif %}
 {% endblock %}

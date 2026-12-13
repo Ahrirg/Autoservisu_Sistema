@@ -1,3 +1,5 @@
+import datetime as dt
+
 from django import forms
 
 from apps.main.forms import CarbonFormMixin, DateInput, TimeInput
@@ -65,18 +67,65 @@ class AutomobilisForm(CarbonFormMixin, forms.ModelForm):
 
 
 class VizitasForm(CarbonFormMixin, forms.ModelForm):
+    """PA „Sukurti / Redaguoti vizitą“ (Lukas Dargevičius).
+
+    Klientas renkasi tik savo automobilius – vizito klientas visada
+    automobilio savininkas (``06_…`` P10, P55).
+    """
+
     class Meta:
         model = Vizitas
-        fields = ("automobilis", "data", "laikas", "problemos_aprasymas")
+        fields = ("automobilis", "data", "laikas", "problemos_aprasymas", "busena")
         widgets = {
             "data": DateInput(),
             "laikas": TimeInput(),
             "problemos_aprasymas": forms.Textarea(attrs={"rows": 4}),
         }
 
-    def __init__(self, *args, cars=None, **kwargs):
+    def __init__(self, *args, cars=None, gali_atsaukti=False, **kwargs):
         super().__init__(*args, **kwargs)
         if cars is not None:
             field = self.fields["automobilis"]
             assert isinstance(field, forms.ModelChoiceField)
             field.queryset = cars
+        if gali_atsaukti:
+            # Komandos sprendimas (06_… P66): klientas redagavimo lange gali
+            # pakeisti būseną tik į „Atšauktas“ (kitas būsenas nustato sistema).
+            field = self.fields["busena"]
+            assert isinstance(field, forms.ChoiceField)
+            field.choices = [
+                (self.instance.busena, self.instance.get_busena_display()),
+                (Vizitas.Busena.ATSAUKTAS, Vizitas.Busena.ATSAUKTAS.label),
+            ]
+            field.required = False
+        else:
+            del self.fields["busena"]
+
+    def clean_busena(self):
+        # Nepasirinkta – būsena nekeičiama
+        return self.cleaned_data.get("busena") or self.instance.busena
+
+    def clean_data(self):
+        data = self.cleaned_data["data"]
+        nepakeista = self.instance.pk and data == self.instance.data
+        if not nepakeista and data < dt.date.today():
+            raise forms.ValidationError("Vizito data negali būti praėjusi.")
+        return data
+
+    def laikas_laisvas(self) -> bool:
+        """[Laikas laisvas] / [Laikas užimtas] (sekų diagrama).
+
+        PRIELAIDA (``06_…`` P65): laikas užimtas, jei tą pačią datą ir laiką
+        jau yra kitas neatšauktas vizitas. Atšauktas vizitas laiko neužima.
+        """
+        if self.cleaned_data.get("busena") == Vizitas.Busena.ATSAUKTAS:
+            return True
+        uzimta = Vizitas.objects.filter(
+            data=self.cleaned_data["data"], laikas=self.cleaned_data["laikas"]
+        ).exclude(busena=Vizitas.Busena.ATSAUKTAS)
+        if self.instance.pk:
+            uzimta = uzimta.exclude(pk=self.instance.pk)
+        if uzimta.exists():
+            self.add_error("laikas", "Šis laikas užimtas – pasirinkite kitą.")
+            return False
+        return True

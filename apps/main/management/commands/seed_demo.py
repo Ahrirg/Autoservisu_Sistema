@@ -185,6 +185,7 @@ class Command(BaseCommand):
 
         if not Vizitas.objects.exists():
             self.create_work(today, k1, k2, car1, car2, car3, vad, m1, services, parts)
+        self.create_payment_test_invoices(today, k1, car1, car2, vad, services)
 
         self.stdout.write(
             self.style.SUCCESS(
@@ -321,3 +322,52 @@ class Command(BaseCommand):
                     suma=saskaita.suma_su_pvm,
                     budas="Mokėjimo kortelė (Stripe)",
                 )
+
+    # --- PA „Apmokėti sąskaitą“ (Lukas): sąskaitos apmokėjimui išbandyti ---------
+
+    APMOKEJIMO_TESTAS = "Sąskaitos apmokėjimo testas"
+
+    def create_payment_test_invoices(self, today, k1, car1, car2, vad, services):
+        """5 neapmokėtos user1 sąskaitos (skirtingos sumos). Kuriamos vieną kartą –
+        ir esamoje DB (pagal vizito aprašymą), todėl volume trinti nereikia.
+        Užsakymai be dalių – dalių poreikio prognozei įtakos neturi."""
+        if Vizitas.objects.filter(
+            problemos_aprasymas__startswith=self.APMOKEJIMO_TESTAS
+        ).exists():
+            return
+        sarasas = [
+            (car1, "Kompiuterinė diagnostika", "35.00"),
+            (car2, "Tepalų keitimas", "45.00"),
+            (car1, "Stabdžių kaladėlių keitimas", "80.00"),
+            (car2, "Paskirstymo diržo keitimas", "320.00"),
+            (car1, "Paskirstymo diržo keitimas", "355.00"),  # + diagnostika
+        ]
+        for nr, (car, paslauga, kaina) in enumerate(sarasas, start=1):
+            data = today - dt.timedelta(days=40 + nr)
+            vizitas = Vizitas.objects.create(
+                automobilis=car,
+                data=data,
+                laikas=dt.time(7, 0),
+                problemos_aprasymas=f"{self.APMOKEJIMO_TESTAS} #{nr}",
+                busena=Vizitas.Busena.ATLIKTAS,
+            )
+            uzsakymas = Uzsakymas.objects.create(
+                vizitas=vizitas,
+                sukurimo_data=data,
+                vadybininkas=vad,
+                busena=Uzsakymas.Busena.ATLIKTAS,
+                bendra_kaina=Decimal(kaina),
+                planuojama_pabaigos_data=data,
+            )
+            uzsakymas.paslaugos.add(services[paslauga])
+            if nr == 5:
+                uzsakymas.paslaugos.add(services["Kompiuterinė diagnostika"])
+            suma, pvm = israsyti_sumas(uzsakymas.bendra_kaina)
+            Saskaita.objects.create(
+                uzsakymas=uzsakymas,
+                vadybininkas=vad,
+                israsymo_data=today - dt.timedelta(days=nr),
+                apmokejimo_terminas=today + dt.timedelta(days=14 - nr),
+                suma=suma,
+                pvm_suma=pvm,
+            )

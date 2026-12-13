@@ -127,14 +127,38 @@ class VadybininkoRegistracijosForm(CarbonFormMixin, _RolesForm):
         widgets = {"idarbinimo_data": DateInput()}
 
 
-# --- Kitų narių formos (nekeista) -------------------------------------------
+# --- Paskyra (PA „Redaguoti / Šalinti paskyrą“) – Lukas Dargevičius --------
 
 
 class UserForm(CarbonFormMixin, forms.ModelForm):
+    """Naudotojo duomenys (paskyros redagavimo langas)."""
+
     class Meta:
         model = Naudotojas
         fields = ("first_name", "last_name", "email", "username")
         labels = USER_LABELS
+        field_classes = {"username": UsernameField}
+        error_messages = {
+            "username": {
+                "unique": "Naudotojas tokiu vardu jau yra.",
+                "invalid": "Varde gali būti tik raidės, skaičiai "
+                "ir simboliai @ . + - _",
+            }
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("first_name", "last_name", "email"):
+            self.fields[name].required = True
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        kiti = Naudotojas.objects.filter(email__iexact=email).exclude(
+            pk=self.instance.pk
+        )
+        if kiti.exists():
+            raise forms.ValidationError("Šis el. paštas jau užimtas.")
+        return email
 
 
 class KlientasForm(CarbonFormMixin, _RolesForm):
@@ -144,6 +168,35 @@ class KlientasForm(CarbonFormMixin, _RolesForm):
         model = Klientas
         fields = ("adresas", "sutinka_gauti_pranesimus")
         field_classes = {"sutinka_gauti_pranesimus": forms.BooleanField}
+
+
+class VadybininkasForm(CarbonFormMixin, _RolesForm):
+    """Vadybininkas savo paskyroje keičia darbo telefoną. Įdarbinimo data ir
+    atlyginimas – darbo sutarties duomenys, savo paskyroje jų nekeičia."""
+
+    privalomi = ("darbo_telefonas",)
+
+    class Meta:
+        model = Vadybininkas
+        fields = ("darbo_telefonas",)
+
+
+class PaskyrosSalinimoForm(CarbonFormMixin, forms.Form):
+    """PA „Šalinti paskyrą“: naudotojas įveda slaptažodį, sistema jį tikrina."""
+
+    password = forms.CharField(
+        label="Slaptažodis", strip=False, widget=forms.PasswordInput()
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise forms.ValidationError("Neteisingas slaptažodis.")
+        return password
 
 
 # --- Darbuotojai (PA „Sukurti / Redaguoti / Peržiūrėti darbuotoją“) –

@@ -2,7 +2,6 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.models import Klientas
-from apps.main.prototype import prototype_submit
 from apps.main.roles import Role, get_role, role_required
 from apps.vehicles import vin_client
 from apps.vehicles.forms import AutomobilisForm, VizitasForm
@@ -80,11 +79,12 @@ def car_detail(request, pk):
     return render(request, "vehicles/car_detail.html", {"car": car})
 
 
-# --- Vizitai -----------------------------------------------------------------
+# --- Vizitai (Lukas Dargevičius) ---------------------------------------------
 
 
 @role_required(*CLIENT_OR_MANAGER)
 def visit_list(request):
+    """Vizitų sąrašo langas. Klientas mato tik savo vizitus."""
     return render(
         request, "vehicles/visit_list.html", {"visits": _visits_for(request.user)}
     )
@@ -92,24 +92,60 @@ def visit_list(request):
 
 @role_required(*CLIENT_OR_MANAGER)
 def visit_create(request):
-    form = VizitasForm(initial=request.GET.dict(), cars=_cars_for(request.user))
+    """PA „Sukurti vizitą“: vizito kūrimo langas -> įveda duomenis -> tikrinama
+    -> [laikas laisvas] išsaugoma (būsena „Suplanuotas“) -> naujo vizito
+    peržiūros langas; [laikas užimtas] / [neteisingi] klaidos pranešimas."""
+    cars = _cars_for(request.user)
     if request.method == "POST":
-        # full implementation goes here: validate slot availability, save Vizitas
-        return prototype_submit(request, "vehicles:visit_list")
+        form = VizitasForm(request.POST, cars=cars)
+        if form.is_valid() and form.laikas_laisvas():
+            visit = form.save(commit=False)
+            visit.busena = Vizitas.Busena.SUPLANUOTAS
+            if get_role(request.user) == Role.VADYBININKAS:
+                visit.vadybininkas = request.user.vadybininkas  # sukuria
+            visit.save()
+            messages.success(request, f"{visit} užregistruotas.")
+            return redirect("vehicles:visit_detail", visit.pk)
+        messages.error(request, "Vizitas neišsaugotas – ištaisykite klaidas.")
+    else:
+        form = VizitasForm(initial=request.GET.dict(), cars=cars)
     return render(request, "vehicles/visit_form.html", {"form": form})
 
 
 @role_required(*CLIENT_OR_MANAGER)
 def visit_detail(request, pk):
+    """PA „Peržiūrėti vizitą“ – vizito peržiūros langas."""
     visit = get_object_or_404(_visits_for(request.user), pk=pk)
     return render(request, "vehicles/visit_detail.html", {"visit": visit})
 
 
+def _klientas_gali_atsaukti(user, visit: Vizitas) -> bool:
+    """Klientas gali pakeisti būseną į „Atšauktas“ (06_… P66), jei vizitas dar
+    neįvykęs (suplanuotas / patvirtintas) ir pagal jį nesukurtas užsakymas."""
+    return (
+        get_role(user) == Role.KLIENTAS
+        and visit.busena in (Vizitas.Busena.SUPLANUOTAS, Vizitas.Busena.PATVIRTINTAS)
+        and not hasattr(visit, "uzsakymas")
+    )
+
+
 @role_required(*CLIENT_OR_MANAGER)
 def visit_edit(request, pk):
+    """PA „Redaguoti vizitą“: vizito redagavimo langas -> redaguoja ->
+    tikrinama -> [laikas laisvas] išsaugoma -> redaguoto vizito peržiūros
+    langas; [laikas užimtas] / [neteisingi] klaidos pranešimas."""
     visit = get_object_or_404(_visits_for(request.user), pk=pk)
+    data = request.POST if request.method == "POST" else None
+    form = VizitasForm(
+        data,
+        instance=visit,
+        cars=_cars_for(request.user),
+        gali_atsaukti=_klientas_gali_atsaukti(request.user, visit),
+    )
     if request.method == "POST":
-        # full implementation goes here: validate, save changes to Vizitas
-        return prototype_submit(request, "vehicles:visit_detail", pk)
-    form = VizitasForm(instance=visit, cars=_cars_for(request.user))
+        if form.is_valid() and form.laikas_laisvas():
+            visit = form.save()
+            messages.success(request, f"{visit} pakeitimai išsaugoti.")
+            return redirect("vehicles:visit_detail", visit.pk)
+        messages.error(request, "Pakeitimai neišsaugoti – ištaisykite klaidas.")
     return render(request, "vehicles/visit_form.html", {"form": form, "visit": visit})

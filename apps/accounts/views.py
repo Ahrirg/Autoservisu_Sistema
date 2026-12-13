@@ -1,7 +1,8 @@
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.views import LoginView
-from django.db import transaction
-from django.db.models import Q
+from django.db import IntegrityError, transaction
+from django.db.models import ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.forms import (
@@ -12,14 +13,15 @@ from apps.accounts.forms import (
     KlientoRegistracijosForm,
     LoginForm,
     MeistrasForm,
+    PaskyrosSalinimoForm,
     PaskyrosTipas,
     RegisterForm,
     UserForm,
+    VadybininkasForm,
     VadybininkoRegistracijosForm,
 )
 from apps.accounts.models import Meistras, Naudotojas, Tipas
-from apps.main.prototype import prototype_submit
-from apps.main.roles import Role, role_required
+from apps.main.roles import Role, get_role, role_required
 from apps.orders.priskyrimas import atnaujinti_uzimtuma
 
 
@@ -93,37 +95,86 @@ def register(request):
     )
 
 
-# --- Naudotojo paskyra ------------------------------------------------------
+# --- Naudotojo paskyra (PA „Redaguoti / Šalinti paskyrą“) – Lukas Dargevičius
+#
+# Paskyros peržiūra – visiems (IS naudotojas); redaguoti ir šalinti – tik
+# Vizitų naudotojas (Klientas, Vadybininkas).
+
+VIZITU_NAUDOTOJAS = (Role.KLIENTAS, Role.VADYBININKAS)
 
 
 @role_required()
 def profile_detail(request):
+    """Naudotojo peržiūros langas."""
     return render(request, "accounts/profile_detail.html")
 
 
-@role_required()
+def _profilio_form(user, data=None):
+    """Rolės duomenų forma (ta pati lentelė Naudotojas)."""
+    role = get_role(user)
+    if role == Role.KLIENTAS:
+        return KlientasForm(data, instance=user.klientas)
+    if role == Role.VADYBININKAS:
+        return VadybininkasForm(data, instance=user.vadybininkas)
+    return None
+
+
+@role_required(*VIZITU_NAUDOTOJAS)
 def profile_edit(request):
-    user_form = UserForm(request.POST or None, instance=request.user)
-    klientas = getattr(request.user, "klientas", None)
-    klientas_form = KlientasForm(instance=klientas) if klientas else None
+    """PA „Redaguoti paskyrą“: naudotojo redagavimo langas -> redaguoja ->
+    tikrinama -> [teisingi] išsaugoma -> redaguotos paskyros peržiūros langas;
+    [neteisingi] klaidos pranešimas."""
+    data = request.POST if request.method == "POST" else None
+    user_form = UserForm(data, instance=request.user)
+    profilio_form = _profilio_form(request.user, data)
     if request.method == "POST":
-        # full implementation goes here: validate user_form/klientas_form, save both
-        return prototype_submit(request, "accounts:profile")
+        user_ok = user_form.is_valid()
+        profilis_ok = profilio_form is None or profilio_form.is_valid()
+        if user_ok and profilis_ok:
+            # Abi formos – tas pats įrašas (viena lentelė Naudotojas)
+            naudotojas = user_form.save(commit=False)
+            if profilio_form is not None:
+                for name, value in profilio_form.cleaned_data.items():
+                    setattr(naudotojas, name, value)
+            naudotojas.save()
+            messages.success(request, "Paskyros duomenys išsaugoti.")
+            return redirect("accounts:profile")
+        messages.error(request, "Neteisingi paskyros duomenys.")
     return render(
         request,
         "accounts/profile_edit.html",
-        {"user_form": user_form, "klientas_form": klientas_form},
+        {"user_form": user_form, "profilio_form": profilio_form},
     )
 
 
-@role_required()
+@role_required(*VIZITU_NAUDOTOJAS)
 def profile_delete(request):
+    """PA „Šalinti paskyrą“: naudotojo šalinimo langas -> įveda slaptažodį ->
+    tikrinama -> [teisingas] paskyra pašalinama, naudotojas atjungiamas,
+    pranešimas apie sėkmę; [neteisingas] klaidos pranešimas."""
+    form = PaskyrosSalinimoForm(request.POST or None, user=request.user)
     if request.method == "POST":
-        # full implementation goes here: anonymise/delete user, logout, redirect
-        return prototype_submit(
-            request, "main:dashboard", message="Prototipas: paskyra nepašalinta."
-        )
-    return render(request, "accounts/profile_delete.html")
+        if form.is_valid():
+            naudotojas = request.user
+            try:
+                with transaction.atomic():
+                    naudotojas.delete()
+            except (ProtectedError, IntegrityError):
+                # TODO(projektas): P64 – sekų diagramoje šakos nėra. Užsakymai ir
+                # sąskaitos (PROTECT) turi likti, todėl tokios paskyros šalinti
+                # negalima.
+                messages.error(
+                    request,
+                    "Paskyros pašalinti negalima – su ja susiję užsakymai "
+                    "ar sąskaitos turi būti išsaugoti.",
+                )
+            else:
+                logout(request)
+                messages.success(request, "Paskyra sėkmingai pašalinta.")
+                return redirect("accounts:login")
+        else:
+            messages.error(request, "Neteisingas slaptažodis.")
+    return render(request, "accounts/profile_delete.html", {"form": form})
 
 
 # --- Darbuotojai (PA „Sukurti / Redaguoti / Peržiūrėti darbuotoją“) –
