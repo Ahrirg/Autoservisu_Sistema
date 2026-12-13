@@ -63,10 +63,12 @@ Atsakomybė: PA „Registruotis“, „Peržiūrėti sąskaitą“, „Sukurti s
 ### P46 🟡 Po registracijos – kuris langas?
 - **Kas negerai:** sekų diagramoje po sėkmės rodomas tik pranešimas; analizės klasių diagramoje
   *Registracijos valdiklis → Pagrindinis langas*; navigavimo plane Registracijos langas sujungtas tik su Prisijungimo langu.
-- **Kaip pataisyti diagramą:** navigavimo plane pridėti ryšį Registracijos langas – Pagrindinis langas; sekų
-  diagramoje prie sėkmės šakos pridėti „Pateikti pagrindinį langą“.
-- **Kaip elgtis kode:** po sėkmingos registracijos naudotojas prijungiamas, rodomas pranešimas ir Pagrindinis langas.
-  **Būsena:** įgyvendinta kode.
+- **Sprendimas (2026-12-13, komanda):** po registracijos grįžtama į **Prisijungimo langą** (kaip navigavimo plane:
+  Prisijungimo langas — Registracijos langas), prisijungus – Pagrindinis langas. Navigavimo plano ir sekų diagramos
+  keisti nereikia. Griežtai žiūrint, analizės diagramoje „Registruotis“ ryšį *Registracijos valdiklis → Pagrindinis
+  langas* derėtų pakeisti į *→ Prisijungimo langas* (neprivaloma).
+- **Kaip elgtis kode:** po sėkmingos registracijos naudotojas **neprijungiamas**: rodomas pranešimas ir Prisijungimo
+  langas. **Būsena:** įgyvendinta kode.
 
 ### P2 🟠 „Peržiūrėti sąskaitą“: sekų diagramoje tik Vadybininkas
 - **Kas negerai:** PA diagramoje ir analizės klasių diagramoje aktorius – *Vizitų naudotojas* (Klientas + Vadybininkas),
@@ -398,7 +400,7 @@ funkcija „Automobilio VIN patikrinimas išorinėje sistemoje“; esybės Pasla
 
 ### P45 🟡 Navigavimo plane trūksta perėjimų, kurių reikia PA eigai
 - Sąskaitos kūrimo langas → užsakymų pasirinkimas (P32); Vizito peržiūros langas → Užsakymo kūrimo langas (P4);
-  Automobilio peržiūros langas → Vizito sukūrimo langas; Registracijos langas → Pagrindinis langas (P46).
+  Automobilio peržiūros langas → Vizito sukūrimo langas.
 - **Kaip elgtis kode:** tokie perėjimai leidžiami, jei atitinka PA eigą; pažymėti komentaru.
 
 ### P62 🟡 Funkcijų hierarchijoje maišoma notacija

@@ -34,7 +34,7 @@ Bendra taisyklė visiems kūrimo / redagavimo PA: sistema patikrina duomenis; je
   2. Pasirenka **paskyros tipą (vadybininkas / klientas)**.
   3. Pateikia registracijos duomenis → sistema juos patikrina.
   4. `alt`
-     - [duomenys teisingi ir el. paštas neužimtas] → išsaugo → pranešimas apie sėkmingą registraciją (→ Pagrindinis langas, P46);
+     - [duomenys teisingi ir el. paštas neužimtas] → išsaugo → pranešimas apie sėkmingą registraciją → grįžtama į Prisijungimo langą; prisijungus – Pagrindinis langas (P46);
      - [duomenys neteisingi] → klaidos pranešimas;
      - [paskyra jau egzistuoja] → pranešimas, kad paskyra jau egzistuoja.
   - Diagramoje „Išsaugoti duomenis“ nubraižyta prieš `alt` – išsaugoti tik sėkmės šakoje (P24).
@@ -92,7 +92,7 @@ Bendra taisyklė visiems kūrimo / redagavimo PA: sistema patikrina duomenis; je
 - **Posistemė:** Automatinių funkcijų ir kliento. **Aktoriai:** Laikmatis (inicijuoja), Vadybininkas (PA diagramoje ir
   analizės diagramoje susietas per Dalių sąrašo langą – P19).
 - **Eiga** (pataisyta pagal P6 – diagramoje fragmentai sudėti neteisingai):
-  1. Laikmatis inicijuoja dalių poreikio prognozavimą **kas savaitę**.
+  1. Laikmatis inicijuoja dalių poreikio prognozavimą **kas valandą** (pakeista 2026-12-13 Martyno sprendimu; MagicDraw sekų diagramoje dar „kas savaitę“ – atnaujinti). Per dieną saugoma viena dalies prognozė (data – `date`), vėlesni paleidimai ją atnaujina.
   2. `loop` [kiekvienai daliai] → `alt`
      - [pakanka istorinių duomenų] → surinkti dalies sunaudojimo istoriją → apskaičiuoti poreikio prognozę → išsaugoti prognozę →
        `opt` [likutis mažesnis už prognozuojamą poreikį] → sukurti pranešimą vadybininkui;

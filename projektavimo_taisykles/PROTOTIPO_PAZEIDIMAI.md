@@ -29,7 +29,7 @@ Registracija, sąskaitos (sukūrimas, peržiūra, redagavimas), dalies likučių
 
 | ID | Kas padaryta |
 |---|---|
-| ✅ E9 | Registracija: paskyros tipas, el. pašto unikalumas, „paskyra jau egzistuoja“; po sėkmės – Pagrindinis langas |
+| ✅ E9 | Registracija: paskyros tipas, el. pašto unikalumas, „paskyra jau egzistuoja“; po sėkmės – Prisijungimo langas (P46), prisijungus – Pagrindinis langas |
 | ✅ N2 | Pašalintas nesuprojektuotas el. pašto patvirtinimas registruojantis |
 | ✅ V4 | Formų etiketės „Prisijungimo vardas“, „Vardas“ |
 | ✅ E2 | Redaguoti galima tik neapmokėtą sąskaitą |
@@ -40,7 +40,7 @@ Registracija, sąskaitos (sukūrimas, peržiūra, redagavimas), dalies likučių
 | ✅ V3 (dalis) | Sąskaitos peržiūroje pašalinta nuoroda į užsakymą ir mokėjimų sąrašas (nėra navigavimo plane / DSD) |
 | ✅ E13 | Dalies paieška pagal kodą, „dalies nėra sistemoje“ |
 | ✅ N8 | Pašalintas „Užsakyti iš tiekėjo“ |
-| ✅ E17 | Prognozavimą paleidžia tik Laikmatis (kas savaitę), prognozė išsaugoma, pranešimas vadybininkui, „trūksta duomenų“; rankinis mygtukas pašalintas |
+| ✅ E17 | Prognozavimą paleidžia tik Laikmatis (kas valandą), prognozė išsaugoma, pranešimas vadybininkui, „trūksta duomenų“; rankinis mygtukas pašalintas |
 | ✅ D1, D2, D6–D8 | Sukurti `Mokejimas`, `DaliesPrognoze`; sąskaita be `saskaitos_nr`, su `stripe_mokejimo_id`, `vadybininkas`, tik 2 būsenos |
 | ✅ D3–D5 | `Uzsakymas.vizitas` – privalomas OneToOne, `automobilis` per vizitą, `vadybininkas` privalomas |
 | ✅ D9, D11–D16 | Privalomi / neprivalomi laukai pagal DDL, „valdo“ FK (`editable=False`) |

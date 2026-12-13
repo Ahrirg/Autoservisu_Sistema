@@ -59,7 +59,7 @@ services:
       db:
         condition: service_healthy
 
-  # Laikmatis (PA „Prognozuoti dalies poreikį“): kas savaitę paleidžia dalių
+  # Laikmatis (PA „Prognozuoti dalies poreikį“): kas valandą paleidžia dalių
   # poreikio prognozavimą. Migracijas daro `web`, todėl čia jos išjungtos.
   laikmatis:
     build:

@@ -96,6 +96,6 @@ Kur asmeninė ir posistemės DSD skiriasi – nurodyta.
 | VIN išorinė sistema | „Sukurti automobilį“ pateikus formą | VIN → automobilio duomenys arba klaida | Viltė + Gustas | `apps/vehicles/vin_client.py` (NHTSA vPIC, `VIN_SISTEMOS_URL`) |
 | Stripe | „Apmokėti sąskaitą“ (lėšų nurašymas), „Redaguoti sąskaitą“ (sumos atnaujinimas) | mokėjimo duomenys → patvirtinimas / klaida | Lukas, Martynas | `apps/billing/stripe_client.py` |
 | El. pašto serveris | „Redaguoti užsakymą“ po sėkmingo išsaugojimo | pranešimo laiškas automobilio savininkui | Gustas + Viltė | `apps/orders/notifications.py` (`informuoti_klienta`); SMTP per `EMAIL_HOST` |
-| Laikmatis | kas savaitę | paleidimo signalas prognozavimui | Martynas | `manage.py prognozuoti_dalis --laikmatis` (compose `laikmatis`) |
+| Laikmatis | kas valandą (sprendimas 2026-12-13; MagicDraw dar „kas savaitę“) | paleidimo signalas prognozavimui | Martynas | `manage.py prognozuoti_dalis --laikmatis` (compose `laikmatis`) |
 
 Integracijas kapsuliuoti atskiruose moduliuose, kad testuose jas būtų galima pakeisti netikromis (mock).

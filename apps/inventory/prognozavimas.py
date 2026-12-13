@@ -1,6 +1,6 @@
 """Dalies poreikio prognozavimas (Prognozavimo valdiklis) – Martynas Matutis.
 
-PA „Prognozuoti dalies poreikį“ (Laikmatis, kas savaitę):
+PA „Prognozuoti dalies poreikį“ (Laikmatis, kas valandą):
 
     loop kiekvienai daliai
       alt [pakanka istorinių duomenų]
@@ -31,7 +31,7 @@ from apps.orders.models import UzsakymoDalis
 ISTORIJOS_SAVAITES = 12  # kiek savaičių atgal žiūrima
 MIN_SAVAICIU_SU_SUNAUDOJIMU = 3  # mažiau – „prognozei trūksta duomenų“
 HORIZONTAS_SAVAITEMIS = 4  # prognozuojamas poreikis artimiausioms 4 savaitėms
-LAIKMACIO_INTERVALAS = dt.timedelta(days=7)  # „kas savaitę“
+LAIKMACIO_INTERVALAS = dt.timedelta(hours=1)  # „kas valandą“
 
 
 @dataclass
@@ -98,25 +98,33 @@ def apskaiciuoti_prognoze(savaites: list[int]) -> PrognozesRezultatas | None:
     return prognozes_modeliai.prognozuoti(savaites, HORIZONTAS_SAVAITEMIS)
 
 
+def issaugoti_prognoze(dalis: Dalis, data: dt.date, **reiksmes) -> DaliesPrognoze:
+    """Laikmatis prognozuoja kas valandą, o prognozės data – diena (DDL: date).
+
+    Todėl per dieną saugoma viena dalies prognozė: kiekvienas valandinis
+    paleidimas atnaujina tos dienos įrašą, o ankstesnių dienų prognozės lieka istorijoje.
+    """
+    prognoze, _ = DaliesPrognoze.objects.update_or_create(
+        dalis=dalis, data=data, defaults=reiksmes
+    )
+    return prognoze
+
+
 @transaction.atomic
 def prognozuoti_dali(dalis: Dalis, siandien: dt.date) -> DaliesRezultatas:
     rezultatas = apskaiciuoti_prognoze(savaitinis_sunaudojimas(dalis, siandien))
     if rezultatas is None:
         # alt [nepakanka duomenų]: pažymėti, kad prognozei trūksta duomenų
-        prognoze = DaliesPrognoze.objects.create(
-            dalis=dalis,
-            data=siandien,
-            kiekis=0,
-            patikimumas=Decimal("0"),
-            pakanka_duomenu=False,
+        prognoze = issaugoti_prognoze(
+            dalis, siandien, kiekis=0, patikimumas=Decimal("0"), pakanka_duomenu=False
         )
         dalis.prognozuojamas_poreikis = None
         dalis.save(update_fields=["prognozuojamas_poreikis"])
         return DaliesRezultatas(dalis, prognoze)
 
-    prognoze = DaliesPrognoze.objects.create(
-        dalis=dalis,
-        data=siandien,
+    prognoze = issaugoti_prognoze(
+        dalis,
+        siandien,
         kiekis=rezultatas.kiekis,
         # DDL: numeric(4,3)
         patikimumas=Decimal(str(round(rezultatas.patikimumas, 3))),
@@ -144,13 +152,6 @@ def prognozuoti_visas(siandien: dt.date | None = None) -> Santrauka:
 def paskutinio_prognozavimo_data() -> dt.date | None:
     paskutine = DaliesPrognoze.objects.order_by("-data").first()
     return paskutine.data if paskutine else None
-
-
-def reikia_prognozuoti(siandien: dt.date | None = None) -> bool:
-    """Laikmatis: ar nuo paskutinio prognozavimo praėjo savaitė."""
-    siandien = siandien or timezone.localdate()
-    paskutine = paskutinio_prognozavimo_data()
-    return paskutine is None or siandien - paskutine >= LAIKMACIO_INTERVALAS
 
 
 def pranesimai_vadybininkui():

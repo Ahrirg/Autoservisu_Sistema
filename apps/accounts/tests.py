@@ -34,12 +34,20 @@ class RegistracijaTests(TestCase):
 
     def test_kliento_registracija(self):
         response = self.client.post(self.url, registracijos_duomenys(), follow=True)
-        self.assertRedirects(response, reverse("main:dashboard"))
+        # Po registracijos – atgal į Prisijungimo langą, naudotojas neprijungiamas
+        self.assertRedirects(response, reverse("accounts:login"))
         self.assertContains(response, "Registracija sėkminga")
+        self.assertNotIn("_auth_user_id", self.client.session)
         klientas = Klientas.objects.get(username="jonas")
         self.assertEqual(klientas.adresas, "Gedimino pr. 1, Vilnius")
         self.assertFalse(hasattr(klientas, "vadybininkas"))
-        self.assertEqual(int(self.client.session["_auth_user_id"]), klientas.pk)
+
+    def test_po_registracijos_prisijungus_pagrindinis_langas(self):
+        self.client.post(self.url, registracijos_duomenys())
+        response = self.client.post(
+            reverse("accounts:login"), {"username": "jonas", "password": PASSWORD}
+        )
+        self.assertRedirects(response, reverse("main:dashboard"))
 
     def test_vadybininko_registracija(self):
         data = registracijos_duomenys(
@@ -50,7 +58,7 @@ class RegistracijaTests(TestCase):
             darbo_telefonas="+37060000000",
         )
         response = self.client.post(self.url, data)
-        self.assertRedirects(response, reverse("main:dashboard"))
+        self.assertRedirects(response, reverse("accounts:login"))
         vadybininkas = Vadybininkas.objects.get(username="jonas")
         self.assertEqual(vadybininkas.darbo_telefonas, "+37060000000")
         self.assertFalse(Klientas.objects.filter(username="jonas").exists())

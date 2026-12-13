@@ -177,14 +177,18 @@ class PrognozavimasTests(TestCase):
         self.assertEqual(len(santrauka.truksta_duomenu), 1)
         self.assertEqual(santrauka.pranesimai, [])
 
-    def test_laikmatis_kas_savaite(self):
-        self.assertTrue(prognozavimas.reikia_prognozuoti(self.siandien))
-        prognozavimas.prognozuoti_visas(self.siandien - dt.timedelta(days=3))
-        self.dalis(1)
-        prognozavimas.prognozuoti_visas(self.siandien - dt.timedelta(days=3))
-        self.assertFalse(prognozavimas.reikia_prognozuoti(self.siandien))
-        self.assertTrue(
-            prognozavimas.reikia_prognozuoti(self.siandien + dt.timedelta(days=4))
+    def test_laikmatis_kas_valanda_viena_prognoze_per_diena(self):
+        self.assertEqual(prognozavimas.LAIKMACIO_INTERVALAS, dt.timedelta(hours=1))
+        dalis = self.dalis(likutis=1)
+        self.naudoti(dalis, {w: 1 for w in range(1, 13)})
+        vakar = self.siandien - dt.timedelta(days=1)
+        prognozavimas.prognozuoti_visas(vakar)
+        # keli valandiniai paleidimai tą pačią dieną atnaujina tą patį įrašą
+        prognozavimas.prognozuoti_visas(self.siandien)
+        prognozavimas.prognozuoti_visas(self.siandien)
+        self.assertEqual(DaliesPrognoze.objects.filter(dalis=dalis).count(), 2)
+        self.assertEqual(
+            DaliesPrognoze.objects.filter(dalis=dalis)[0].data, self.siandien
         )
 
     def test_komanda(self):

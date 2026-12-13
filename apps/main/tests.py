@@ -69,7 +69,8 @@ class PrototypeScreensTests(TestCase):
                 "password2": "Sudetingas-Slaptazodis-42",
             },
         )
-        self.assertRedirects(response, reverse("main:dashboard"))
+        self.assertRedirects(response, reverse("accounts:login"))
+        self.login_as("naujas", "Sudetingas-Slaptazodis-42")
         self.assertEqual(self.client.get(reverse("main:dashboard")).status_code, 200)
 
     def login_as(self, username, password):

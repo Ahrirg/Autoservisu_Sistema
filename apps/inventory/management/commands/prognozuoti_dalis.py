@@ -1,11 +1,11 @@
 """Laikmatis -> Laikmačio sąsaja -> Prognozavimo valdiklis (Martynas Matutis).
 
     python manage.py prognozuoti_dalis              # vienas paleidimas dabar
-    python manage.py prognozuoti_dalis --laikmatis  # nuolat: kas savaitę
+    python manage.py prognozuoti_dalis --laikmatis  # nuolat: kas valandą
 
 ``--laikmatis`` režimas skirtas atskiram konteineriui (docker compose servisas
-``laikmatis``): kas ``--tikrinti-kas`` sekundžių tikrina, ar nuo paskutinio
-prognozavimo praėjo savaitė, ir jei taip – paleidžia prognozavimą.
+``laikmatis``): prognozuoja iškart paleidus ir toliau kas ``--intervalas``
+sekundžių (numatyta – valanda, ``prognozavimas.LAIKMACIO_INTERVALAS``).
 """
 
 import time
@@ -23,13 +23,13 @@ class Command(BaseCommand):
         parser.add_argument(
             "--laikmatis",
             action="store_true",
-            help="Veikti nuolat ir prognozuoti kas savaitę.",
+            help="Veikti nuolat ir prognozuoti kas valandą.",
         )
         parser.add_argument(
-            "--tikrinti-kas",
+            "--intervalas",
             type=int,
-            default=3600,
-            help="Laikmačio tikrinimo intervalas sekundėmis (numatyta 3600).",
+            default=int(prognozavimas.LAIKMACIO_INTERVALAS.total_seconds()),
+            help="Laikmačio intervalas sekundėmis (numatyta 3600 – kas valandą).",
         )
 
     def handle(self, *args, **options):
@@ -37,15 +37,15 @@ class Command(BaseCommand):
             self.paleisti()
             return
         self.stdout.write(
-            "Laikmatis paleistas: dalių poreikis prognozuojamas kas savaitę."
+            "Laikmatis paleistas: dalių poreikis prognozuojamas kas "
+            f"{options['intervalas']} s."
         )
         while True:
             try:
-                if prognozavimas.reikia_prognozuoti():
-                    self.paleisti()
-            except DatabaseError as exc:  # DB dar nepasiekiama / migracijos nebaigtos
+                self.paleisti()
+            except DatabaseError as exc:  # DB dar nepasiekiama
                 self.stderr.write(f"Laikmatis: DB klaida, bandoma vėliau ({exc}).")
-            time.sleep(options["tikrinti_kas"])
+            time.sleep(options["intervalas"])
 
     def paleisti(self):
         santrauka = prognozavimas.prognozuoti_visas()

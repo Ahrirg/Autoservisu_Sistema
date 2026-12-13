@@ -72,7 +72,7 @@ Laikmačio sąsaja (Prognozuoti dalies poreikį).
   Sąskaitos peržiūros — Sąskaitos redagavimo; Sąskaitos peržiūros — Sąskaitos apmokėjimo.
 
 **Perėjimai, kurių plane nėra, bet reikia PA eigai** (P45) – leidžiami, pažymėti komentaru šablone:
-Registracijos langas → Pagrindinis langas (P46), Vizito peržiūros langas → Užsakymo kūrimo langas (užsakymas iš vizito, P4),
+Vizito peržiūros langas → Užsakymo kūrimo langas (užsakymas iš vizito, P4),
 Automobilio peržiūros langas → Vizito sukūrimo langas, Užsakymo peržiūros langas → Sąskaitos kūrimo langas (P32).
 
 ## Analizės klasės: valdikliai

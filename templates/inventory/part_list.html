@@ -3,7 +3,7 @@
 {% block content %}
   {% comment %}
     Dalių sąrašo langas (Martynas Matutis): PA „Peržiūrėti dalies likutį“ (paieška pagal kodą) ir
-    PA „Prognozuoti dalies poreikį“ rezultatai vadybininkui (prognozuoja tik Laikmatis kas savaitę)
+    PA „Prognozuoti dalies poreikį“ rezultatai vadybininkui (prognozuoja tik Laikmatis kas valandą)
   {% endcomment %}
   <div class="app-page-header">
     {% include "partials/page_title.html" with title="Dalys" %}
@@ -108,6 +108,6 @@
         </tbody>
       </table>
     </div>
-    <p class="app-hint">Prognozuoja Laikmatis automatiškai kas savaitę. Paskutinį kartą: {{ paskutinis_prognozavimas|date:"Y-m-d"|default:"dar neprognozuota" }}. Modeliai: SVV – svertinis slankusis vidurkis, Holt – dvigubas eksponentinis glodinimas, TSB – protarpinio poreikio metodas; svoriai pagal atgalinio testo paklaidą (MAE).</p>
+    <p class="app-hint">Prognozuoja Laikmatis automatiškai kas valandą. Paskutinį kartą: {{ paskutinis_prognozavimas|date:"Y-m-d"|default:"dar neprognozuota" }}. Modeliai: SVV – svertinis slankusis vidurkis, Holt – dvigubas eksponentinis glodinimas, TSB – protarpinio poreikio metodas; svoriai pagal atgalinio testo paklaidą (MAE).</p>
   {% endif %}
 {% endblock %}
