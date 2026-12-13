@@ -1,36 +1,50 @@
 {% extends "base.html" %}
 {% block title %}Darbuotojai{% endblock %}
 {% block content %}
+  {# PA „Peržiūrėti darbuotoją“ (Kristupas Paulauskas) – Darbuotojų sąrašo langas #}
   <div class="app-page-header">
     {% include "partials/page_title.html" with title="Darbuotojai" %}
     <div class="app-page-header__actions">
-      <a href="{% url 'accounts:employee_create' %}" class="btn btn-primary">Naujas darbuotojas</a>
+      <a href="{% url 'accounts:employee_create' %}" class="btn btn-primary">Naujas meistras</a>
     </div>
   </div>
+
+  <form method="get" class="app-filter" novalidate>
+    <div class="app-filter__fields">
+      {% include "partials/form_fields.html" %}
+    </div>
+    <div class="app-filter__actions">
+      {% if filtruota %}<a href="{% url 'accounts:employee_list' %}" class="btn btn-ghost">Išvalyti</a>{% endif %}
+      <button type="submit" class="btn btn-secondary">Ieškoti</button>
+    </div>
+  </form>
+
   <div class="table-wrap">
     <table class="table">
       <thead>
         <tr>
           <th>Vardas, pavardė</th>
+          <th>Pareigos</th>
+          <th>Prisijungimo vardas</th>
+          <th>El. paštas</th>
           <th>Kvalifikacija</th>
-          <th>Stažas</th>
-          <th>Įkainis</th>
           <th>Būsena</th>
           <th><span class="sr-only">Veiksmai</span></th>
         </tr>
       </thead>
       <tbody>
-        {% for m in meistrai %}
+        {% for d in darbuotojai %}
           <tr>
-            <td>{{ m }}</td>
-            <td>{{ m.kvalifikacija }}</td>
-            <td>{{ m.darbo_stazas }} m.</td>
-            <td>{{ m.valandinis_ikainis }} €/val.</td>
-            <td>{% if m.uzimtas %}{% include "partials/status_tag.html" with value="uzimtas" text="Užimtas" %}{% else %}{% include "partials/status_tag.html" with value="laisvas" text="Laisvas" %}{% endif %}</td>
-            <td class="app-table__action"><a href="{% url 'accounts:employee_detail' m.pk %}" class="link">Peržiūrėti</a></td>
+            <td>{{ d }}</td>
+            <td>{{ d.get_tipas_display }}</td>
+            <td>{{ d.username }}</td>
+            <td>{{ d.email|default:"—" }}</td>
+            <td>{{ d.kvalifikacija|default:"—" }}</td>
+            <td>{% if d.tipas == "Meistras" %}{% if d.uzimtas %}{% include "partials/status_tag.html" with value="uzimtas" text="Užimtas" %}{% else %}{% include "partials/status_tag.html" with value="laisvas" text="Laisvas" %}{% endif %}{% else %}—{% endif %}</td>
+            <td class="app-table__action"><a href="{% url 'accounts:employee_detail' d.pk %}" class="link">Peržiūrėti</a></td>
           </tr>
         {% empty %}
-          {% include "partials/table_empty.html" with colspan=6 %}
+          {% include "partials/table_empty.html" with colspan=7 text="Darbuotojų nerasta." %}
         {% endfor %}
       </tbody>
     </table>

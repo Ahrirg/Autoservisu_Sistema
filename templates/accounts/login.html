@@ -2,6 +2,7 @@
 {% block title %}Prisijungimas{% endblock %}
 {% block container_modifier %} app-container--narrow{% endblock %}
 {% block content %}
+  {# PA „Prisijungti“ (Kristupas Paulauskas) – Prisijungimo langas #}
   <div class="app-auth">
     <h1 class="app-auth__title">Prisijungimas</h1>
     <p class="app-auth__subtitle">Prisijunkite prie savo paskyros.</p>
@@ -12,11 +13,7 @@
       <button type="submit" class="btn btn-primary">Prisijungti</button>
     </form>
     <div class="app-auth__links">
-      <!-- full implementation goes here: password reset flow (django.contrib.auth PasswordResetView) -->
-      <a href="#" class="link" data-not-implemented="Slaptažodžio atkūrimas">Pamiršote slaptažodį?</a>
       <a href="{% url 'accounts:register' %}" class="link">Registruotis</a>
     </div>
-    <!-- prototype only: demo accounts created by `manage.py seed_demo` -->
-    <p class="app-hint">Demo naudotojai: user1, user2, vadybininkas, meistras, meistras2, meistras3, admin · slaptažodis: pass</p>
   </div>
 {% endblock %}

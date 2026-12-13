@@ -1,30 +1,63 @@
 {% extends "base.html" %}
 {% block title %}Priskirti meistrą{% endblock %}
 {% block content %}
+  {# PA „Priskirti meistrą užsakymui“ (Kristupas Paulauskas) #}
   <div class="app-page-header">
-    {% url 'orders:order_detail' order.pk as back %}{% include "partials/page_title.html" with title="Laisvi meistrai" subtitle=order back_url=back back_label="Užsakymas" %}
+    {% url 'orders:order_detail' order.pk as back %}{% include "partials/page_title.html" with title="Priskirti meistrą" subtitle=order back_url=back back_label="Užsakymas" %}
   </div>
-  <!-- full implementation goes here: POST assigns selected Meistras, validates max_uzsakymu_skaicius & kvalifikacija -->
-  <form method="post" class="app-form">
-    {% csrf_token %}
-    <div class="app-form__body app-form__body--single">
-      <fieldset class="form-fieldset">
-        <legend class="form-label">Meistras</legend>
-        <div class="choice-cards choice-cards--stacked">
-          {% for m in masters %}
-            <label class="choice-card" for="meistras-{{ m.pk }}">
-              <input type="radio" class="radio" id="meistras-{{ m.pk }}" name="meistras" value="{{ m.pk }}"{% if order.meistras_id == m.pk %} checked{% endif %}>
-              <span>{{ m }} · {{ m.kvalifikacija }} · {{ m.darbo_stazas }} m. · {{ m.valandinis_ikainis }} €/val.</span>
-            </label>
-          {% empty %}
-            <p class="app-text-secondary">Šiuo metu laisvų meistrų nėra.</p>
-          {% endfor %}
-        </div>
-      </fieldset>
+
+  {% if not laisvi %}
+    <div class="app-panel">
+      <p class="app-text-secondary">Šiuo metu laisvų meistrų nėra – visi pasiekė maksimalų aktyvių užsakymų skaičių.</p>
+      <div class="app-panel__actions">
+        <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-secondary">Grįžti į užsakymą</a>
+      </div>
     </div>
-    <div class="app-form__footer">
-      <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-secondary">Atšaukti</a>
-      <button type="submit" class="btn btn-primary">Priskirti</button>
-    </div>
-  </form>
+
+  {% elif not rodyti_sarasa %}
+    {# [rastas] – siūlomas mažiausiai užimtas meistras #}
+    <form method="post" class="app-form">
+      {% csrf_token %}
+      <input type="hidden" name="meistras" value="{{ siulomas.meistras.pk }}">
+      <div class="app-form__body">
+        <h2 class="app-form__section">Siūlomas meistras</h2>
+        <dl class="app-fields app-fields--3 col-span-full">
+          {% include "partials/field.html" with label="Meistras" value=siulomas.meistras %}
+          {% include "partials/field.html" with label="Kvalifikacija" value=siulomas.meistras.kvalifikacija %}
+          {% include "partials/field.html" with label="Aktyvūs užsakymai" value=siulomas.aktyvus_tekstas %}
+          {% include "partials/field.html" with label="Darbo valandos (30 d.)" value=siulomas.valandos|stringformat:"s" %}
+          {% include "partials/field.html" with label="Uždarbis (30 d., €)" value=siulomas.uzdarbis|floatformat:2 %}
+          {% include "partials/field.html" with label="Užimtumo balas" value=siulomas.balas|stringformat:"s" %}
+        </dl>
+      </div>
+      <div class="app-form__footer">
+        <a href="?kitas=1" class="btn btn-tertiary mr-auto">Pasirinkti kitą meistrą</a>
+        <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-secondary">Atšaukti</a>
+        <button type="submit" class="btn btn-primary">Patvirtinti</button>
+      </div>
+    </form>
+
+  {% else %}
+    {# opt [nori kito] – Laisvų meistrų sąrašo langas #}
+    <form method="post" class="app-form">
+      {% csrf_token %}
+      <div class="app-form__body app-form__body--single">
+        <fieldset class="form-fieldset">
+          <legend class="form-label">Laisvi meistrai (mažiausiai užimtas – pirmas)</legend>
+          <div class="choice-cards choice-cards--stacked">
+            {% for m in laisvi %}
+              <label class="choice-card" for="meistras-{{ m.meistras.pk }}">
+                <input type="radio" class="radio" id="meistras-{{ m.meistras.pk }}" name="meistras" value="{{ m.meistras.pk }}"{% if forloop.first %} checked{% endif %}>
+                <span>{{ m.meistras }} · {{ m.meistras.kvalifikacija }} · aktyvūs {{ m.aktyvus }}/{{ m.meistras.max_uzsakymu_skaicius }} · {{ m.valandos }} val. / {{ m.uzdarbis|floatformat:2 }} € per 30 d. · balas {{ m.balas }}{% if forloop.first %} · siūlomas{% endif %}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+      </div>
+      <div class="app-form__footer">
+        <a href="{% url 'orders:order_detail' order.pk %}" class="btn btn-secondary">Atšaukti</a>
+        <button type="submit" class="btn btn-primary">Patvirtinti</button>
+      </div>
+    </form>
+  {% endif %}
 {% endblock %}
