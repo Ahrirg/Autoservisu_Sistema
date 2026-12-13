@@ -24,11 +24,8 @@
     </div>
     <div class="app-panel">
       <h2 class="app-panel__title">VIN patikra</h2>
+      {# VIN tikrinamas tik kuriant automobilį (PA „Sukurti automobilį“) #}
       {% if car.vin_patikrintas %}{% include "partials/status_tag.html" with value="patvirtintas" text="Patikrintas" %}{% else %}{% include "partials/status_tag.html" with value="neapmoketa" text="Nepatikrintas" %}{% endif %}
-      <div class="app-panel__actions">
-        <!-- full implementation goes here: call VIN external system and update vin_patikrintas -->
-        <button type="button" class="btn btn-tertiary" data-not-implemented="VIN patikra išorinėje sistemoje">Tikrinti VIN</button>
-      </div>
     </div>
   </div>
 {% endblock %}

@@ -8,7 +8,7 @@ K, M, V = Role.KLIENTAS, Role.MEISTRAS, Role.VADYBININKAS
 NAV_ITEMS = [
     ("Pagrindinis", "main:dashboard", "dashboard", (K, M, V)),
     ("Vizitai", "vehicles:visit_list", "visit_", (K, V)),
-    ("Automobiliai", "vehicles:car_list", "car_", (K,)),
+    ("Automobiliai", "vehicles:car_list", "car_", (K, M, V)),
     ("Užsakymai", "orders:order_list", "order_", (M, V)),
     ("Darbuotojai", "accounts:employee_list", "employee_", (V,)),
     ("Paslaugos", "services:service_list", "service_", (V,)),

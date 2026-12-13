@@ -16,7 +16,7 @@ UI, URL, teisės, formos ir modeliai daro ar žada.
 | [Martynas Matutis](#martynas-matutis) | 0 | 0 | 0 | 15 |
 | [Kristupas Paulauskas](#kristupas-paulauskas) | 5 | 5 | 2 | 0 |
 | [Lukas Dargevičius](#lukas-dargevičius) | 2 | 4 | 1 | 2 |
-| [Viltė Gluoksnytė](#viltė-gluoksnytė) | 3 | 3 | 0 | 1 |
+| [Viltė Gluoksnytė](#viltė-gluoksnytė) | 0 | 0 | 0 | 7 |
 | [Gustas Šadbaras](#gustas-šadbaras) | 0 | 4 | 1 | 0 |
 | [Bendri](#bendri) | 0 | 0 | 3 | 1 |
 
@@ -82,12 +82,12 @@ Registracija, sąskaitos (sukūrimas, peržiūra, redagavimas), dalies likučių
 
 | ID | Svarba | Vieta | Problema | Ką daryti | Būsena |
 |---|:-:|---|---|---|:-:|
-| T1 | 🔴 | `vehicles/views.py::car_list`, `car_detail` | „Peržiūrėti automobilį“ – IS naudotojas, bet **Meistras** gauna 403. | `role_required()`; klientui – tik savi. | ⏳ |
-| T2 | 🔴 | `main/context_processors.py` (`"Automobiliai" … (K,)`) | Meniu „Automobiliai“ rodomas tik Klientui. | Rolės `(K, M, V)`. | ⏳ |
-| T4 | 🔴 | `templates/vehicles/car_list.html`, `vehicles/forms.py` | „Sukurti automobilį“ gali ir Vadybininkas, bet mygtukas tik Klientui, formoje nėra kliento pasirinkimo (`06_…` P20). | Rodyti mygtuką Vadybininkui; pridėti savininko pasirinkimą. | ⏳ |
-| N6 | 🟠 | `templates/vehicles/car_detail.html` | „Tikrinti VIN“ peržiūros lange – VIN tikrinamas tik kuriant. | Pašalinti. | ⏳ |
-| E15 | 🟠 | `vehicles/car_form.html`, `views.py::car_create` | Atskiras „Patikrinti VIN“ mygtukas; po sėkmės – sąrašas. VIN turi būti tikrinamas pateikus formą, po sėkmės – automobilio peržiūros langas. | Tikrinti VIN `POST` metu (per VIN sąsają); redirect į `car_detail`. | ⏳ |
-| E16 | 🟠 | `inventory/views.py::part_create` | Po įvedimo – dalies peržiūros langas, ne sąrašas. | Redirect į `part_detail`. | ⏳ |
+| T1 | 🔴 | `vehicles/views.py::car_list`, `car_detail` | „Peržiūrėti automobilį“ – IS naudotojas, bet **Meistras** gauna 403. | `role_required()`; klientui – tik savi. | ✅ |
+| T2 | 🔴 | `main/context_processors.py` (`"Automobiliai" … (K,)`) | Meniu „Automobiliai“ rodomas tik Klientui. | Rolės `(K, M, V)`. | ✅ |
+| T4 | 🔴 | `templates/vehicles/car_list.html`, `vehicles/forms.py` | „Sukurti automobilį“ gali ir Vadybininkas, bet mygtukas tik Klientui, formoje nėra kliento pasirinkimo (`06_…` P20). | Rodyti mygtuką Vadybininkui; pridėti savininko pasirinkimą. | ✅ |
+| N6 | 🟠 | `templates/vehicles/car_detail.html` | „Tikrinti VIN“ peržiūros lange – VIN tikrinamas tik kuriant. | Pašalinti. | ✅ |
+| E15 | 🟠 | `vehicles/car_form.html`, `views.py::car_create` | Atskiras „Patikrinti VIN“ mygtukas; po sėkmės – sąrašas. VIN turi būti tikrinamas pateikus formą, po sėkmės – automobilio peržiūros langas. | Tikrinti VIN `POST` metu (per VIN sąsają); redirect į `car_detail`. | ✅ |
+| E16 | 🟠 | `inventory/views.py::part_create` | Po įvedimo – dalies peržiūros langas, ne sąrašas. | Redirect į `part_detail`. | ✅ |
 | ✅ D16 | | `vehicles/models.py` | `pagaminimo_metai`, `kuro_tipas` neprivalomi. | | ✅ |
 
 ## Gustas Šadbaras

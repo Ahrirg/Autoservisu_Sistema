@@ -229,7 +229,7 @@ Bendra taisyklė visiems kūrimo / redagavimo PA: sistema patikrina duomenis; je
 - **Eiga:** automobilių sąrašo langas → automobilio peržiūros langas. Klientas mato tik savo automobilius.
 - **Analizės klasės:** Pagrindinis langas, Automobilių sąrašo langas, Automobilio peržiūros langas · Automobilių valdiklis · Automobilis.
 - **Duomenų srautai:** Automobilis → „Automobilio duomenys“ → Automobilio peržiūra → IS naudotojas.
-- **Kodas:** `vehicles:car_list`, `car_detail`. **Veikia** (bet Meistrui neleidžiama – `PROTOTIPO_PAZEIDIMAI.md` T1).
+- **Kodas:** `vehicles:car_list`, `car_detail`. **Įgyvendinta** (Klientas – tik savi automobiliai; Meistras, Vadybininkas – visi).
 
 ### Sukurti automobilį
 - **Aktoriai:** Vizitų naudotojas, VIN išorinė sistema.
@@ -238,25 +238,28 @@ Bendra taisyklė visiems kūrimo / redagavimo PA: sistema patikrina duomenis; je
 - **Analizės klasės:** Automobilių sąrašo langas, Automobilio sukūrimo langas, Automobilio peržiūros langas · Automobilių
   valdiklis · Automobilis · **VIN išorinės sistemos sąsaja** → VIN išorinė sistema.
 - **Duomenų srautai:** Vizitų naudotojas → „Automobilio duomenys“, „VIN“ → Automobilio sukūrimas ↔ VIN išorinė sistema → Automobilis.
-- **Kodas:** `vehicles:car_create`. **Prototipas.** Pastabos: P7, P20, P38.
+- **Kodas:** `vehicles:car_create`, VIN sąsaja `apps/vehicles/vin_client.py` (NHTSA vPIC). **Įgyvendinta.** Įvedama: VIN,
+  valstybinis Nr. (privalomi), kiti laukai – neįvedus pildomi iš VIN sistemos (P7); vadybininkas pasirenka klientą (P20).
 
 ### Įvesti dalį
 - **Aktoriai:** Vadybininkas.
 - **Eiga:** dalies įvedimo langas → įveda duomenis → tikrina → `alt` [teisingi] → išsaugo → dalies peržiūros langas; [neteisingi] → klaida.
 - **Analizės klasės:** Dalių sąrašo langas, Dalies įvedimo langas, Dalies peržiūros langas · Dalių valdiklis · Dalis.
 - **Duomenų srautai:** Vadybininkas → „Dalies duomenys“ → Dalies įvedimas → Dalis.
-- **Kodas:** `inventory:part_create`. **Prototipas.**
+- **Kodas:** `inventory:part_create`. **Įgyvendinta.**
 
 ### Redaguoti dalies likutį
 - **Aktoriai:** Darbuotojas.
 - **Eiga:** dalies redagavimo langas → redaguoja → tikrina → `alt` [teisingi] → išsaugo → dalies peržiūros langas; [neteisingi] → klaida.
 - **Analizės klasės:** Dalių sąrašo langas, Dalies peržiūros langas, Dalies redagavimo langas · Dalių valdiklis · Dalis.
 - **Duomenų srautai:** Dalis ↔ Dalies likučio redagavimas (pradiniai / nauji dalies duomenys) ↔ Darbuotojas.
-- **Kodas:** `inventory:part_edit`. **Prototipas.**
+- **Kodas:** `inventory:part_edit`. **Įgyvendinta** (Vadybininkas – visi dalies duomenys, Meistras – tik likutis).
 
 ### Funkcija „El. laiškų siuntimas kliento informavimui“
 - Atskiro PA nėra – tai „Redaguoti užsakymą“ (Gustas) dalis (P21, P39). DSD: Užsakymas → El. laiškų siuntimas →
   „Pranešimo laiškas“ → El. pašto serveris.
+- **Kodas:** `apps/orders/notifications.py::informuoti_klienta(uzsakymas)` – **įgyvendinta**; kviečia „Redaguoti užsakymą“
+  (`orders:order_edit`, Gustas) po sėkmingo išsaugojimo (P25).
 
 ---
 

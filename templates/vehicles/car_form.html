@@ -4,6 +4,7 @@
   <div class="app-page-header">
     {% url 'vehicles:car_list' as back %}{% include "partials/page_title.html" with title="Naujas automobilis" back_url=back back_label="Automobiliai" %}
   </div>
-  <!-- full implementation goes here: POST validates AutomobilisForm, checks VIN via external VIN system API, saves -->
-  {% url 'vehicles:car_list' as cancel %}{% include "partials/form_card.html" with cancel_url=cancel extra_feature="Patikrinti VIN" %}
+  {# PA „Sukurti automobilį“ (Viltė Gluoksnytė): VIN tikrinamas VIN išorinėje sistemoje pateikus formą #}
+  <p class="app-text-secondary mb-4">VIN patikrinamas VIN išorinėje sistemoje išsaugant. Markę, modelį, metus ir kuro tipą galima palikti tuščius – jie bus užpildyti iš VIN sistemos.</p>
+  {% url 'vehicles:car_list' as cancel %}{% include "partials/form_card.html" with cancel_url=cancel %}
 {% endblock %}

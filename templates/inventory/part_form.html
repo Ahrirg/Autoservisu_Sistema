@@ -8,7 +8,7 @@
       {% url 'inventory:part_list' as back %}{% include "partials/page_title.html" with title="Įvesti dalį" back_url=back back_label="Dalys" %}
     {% endif %}
   </div>
-  <!-- full implementation goes here: POST validates DalisForm / LikutisForm and saves -->
+  {# PA „Įvesti dalį“ / „Redaguoti dalies likutį“ (Viltė Gluoksnytė) – po išsaugojimo Dalies peržiūros langas #}
   {% if part %}{% url 'inventory:part_detail' part.pk as cancel %}{% else %}{% url 'inventory:part_list' as cancel %}{% endif %}
   {% include "partials/form_card.html" with cancel_url=cancel %}
 {% endblock %}

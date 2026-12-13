@@ -206,6 +206,12 @@ PVM_TARIFAS = os.environ.get("PVM_TARIFAS", "0.21")
 STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 
 
+# VIN išorinė sistema (PA „Sukurti automobilį“): NHTSA vPIC VIN dekodavimas
+VIN_SISTEMOS_URL = os.environ.get(
+    "VIN_SISTEMOS_URL", "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/"
+)
+
+
 # Security (production, i.e. DJANGO_DEBUG=False)
 
 if not DEBUG:

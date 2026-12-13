@@ -19,7 +19,7 @@ Django `/admin/` yra tik kūrėjų įrankis.
 
 | Aktorius | PA | Kodas |
 |---|---|---|
-| VIN išorinė sistema | Sukurti automobilį | siūloma `apps/vehicles/vin_client.py` (Gustas) |
+| VIN išorinė sistema | Sukurti automobilį | `apps/vehicles/vin_client.py` |
 | Stripe | Apmokėti sąskaitą, Redaguoti sąskaitą | `apps/billing/stripe_client.py` |
 | El. pašto serveris | Redaguoti užsakymą | Django `MAILERS` (SMTP per `EMAIL_HOST`) |
 | Laikmatis | Prognozuoti dalies poreikį | `manage.py prognozuoti_dalis --laikmatis` |

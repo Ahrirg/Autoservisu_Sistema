@@ -13,7 +13,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from apps.inventory import prognozavimas
 from apps.inventory.forms import DalisForm, LikutisForm
 from apps.inventory.models import Dalis
-from apps.main.prototype import prototype_submit
 from apps.main.roles import Role, get_role, role_required
 
 STAFF = (Role.VADYBININKAS, Role.MEISTRAS)
@@ -60,23 +59,41 @@ def part_detail(request, pk):
 
 @role_required(Role.VADYBININKAS)
 def part_create(request):
+    """PA „Įvesti dalį“: dalies įvedimo langas -> duomenys tikrinami ->
+    [teisingi] išsaugoma -> dalies peržiūros langas; [neteisingi] klaida.
+    """
+    form = DalisForm(request.POST if request.method == "POST" else None)
     if request.method == "POST":
-        # full implementation goes here: validate and save Dalis
-        return prototype_submit(request, "inventory:part_list")
-    return render(request, "inventory/part_form.html", {"form": DalisForm()})
+        if form.is_valid():
+            part = form.save(commit=False)
+            part.vadybininkas = request.user.vadybininkas  # inventorizuoja
+            part.save()
+            messages.success(request, f"Dalis „{part.pavadinimas}“ įvesta.")
+            return redirect("inventory:part_detail", part.pk)
+        messages.error(request, "Dalis neišsaugota – ištaisykite klaidas.")
+    return render(request, "inventory/part_form.html", {"form": form})
 
 
 @role_required(*STAFF)
 def part_edit(request, pk):
+    """PA „Redaguoti dalies likutį“ (Darbuotojas): dalies redagavimo langas ->
+    nauji duomenys tikrinami -> [teisingi] išsaugoma -> dalies peržiūros
+    langas; [neteisingi] klaida.
+
+    Vadybininkas redaguoja visus dalies duomenis, Meistras – tik likutį
+    (``PROTOTIPO_PAZEIDIMAI`` – prielaida).
+    """
     part = get_object_or_404(Dalis, pk=pk)
-    if request.method == "POST":
-        # full implementation goes here: validate and save Dalis / likutis
-        return prototype_submit(request, "inventory:part_detail", pk)
     form_class = (
         DalisForm if get_role(request.user) == Role.VADYBININKAS else LikutisForm
     )
-    return render(
-        request,
-        "inventory/part_form.html",
-        {"form": form_class(instance=part), "part": part},
-    )
+    form = form_class(request.POST if request.method == "POST" else None, instance=part)
+    if request.method == "POST":
+        if form.is_valid():
+            form.save()
+            messages.success(
+                request, f"Dalies „{part.pavadinimas}“ duomenys išsaugoti."
+            )
+            return redirect("inventory:part_detail", part.pk)
+        messages.error(request, "Pakeitimai neišsaugoti – ištaisykite klaidas.")
+    return render(request, "inventory/part_form.html", {"form": form, "part": part})

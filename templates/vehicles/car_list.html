@@ -3,7 +3,8 @@
 {% block content %}
   <div class="app-page-header">
     {% include "partials/page_title.html" with title="Automobiliai" %}
-    {% if is_klientas %}
+    {# PA „Sukurti automobilį“ – Vizitų naudotojas (Klientas, Vadybininkas) #}
+    {% if is_klientas or is_vadybininkas %}
       <div class="app-page-header__actions">
         <a href="{% url 'vehicles:car_create' %}" class="btn btn-primary">Pridėti automobilį</a>
       </div>
@@ -17,7 +18,7 @@
           <th>Valst. Nr.</th>
           <th>VIN</th>
           <th>Metai</th>
-          {% if is_vadybininkas %}<th>Savininkas</th>{% endif %}
+          {% if not is_klientas %}<th>Savininkas</th>{% endif %}
           <th><span class="sr-only">Veiksmai</span></th>
         </tr>
       </thead>
@@ -28,7 +29,7 @@
             <td>{{ car.valstybinis_nr }}</td>
             <td class="app-mono">{{ car.vin }}</td>
             <td>{{ car.pagaminimo_metai }}</td>
-            {% if is_vadybininkas %}<td>{{ car.savininkas }}</td>{% endif %}
+            {% if not is_klientas %}<td>{{ car.savininkas }}</td>{% endif %}
             <td class="app-table__action"><a href="{% url 'vehicles:car_detail' car.pk %}" class="link">Peržiūrėti</a></td>
           </tr>
         {% empty %}

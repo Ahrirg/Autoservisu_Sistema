@@ -44,6 +44,13 @@ services:
       SEED_DEMO: "1"
       # /admin/ (kūrėjų įrankis) – leidžiama šiems naudotojams
       DJANGO_ADMIN_NAUDOTOJAI: "vadybininkas"
+      # El. paštas (Gmail SMTP) – reikšmės iš .env; EMAIL_HOST tuščias -> laiškai į konsolę
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-587}
+      EMAIL_USE_TLS: ${EMAIL_USE_TLS:-True}
+      EMAIL_USER: ${EMAIL_USER:-}
+      EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
+      DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-webmaster@localhost}
     ports:
       - "${WEB_PORT:-8000}:8000"
     volumes:
