@@ -11,5 +11,5 @@
   <!-- full implementation goes here: POST validates UzsakymasForm, saves, recomputes bendra_kaina, e-mails client on busena change -->
   {# Kūrimas – orders/order_create.html (Kristupas); šis šablonas – redagavimas #}
   {% if order %}{% url 'orders:order_detail' order.pk as cancel %}{% else %}{% url 'orders:order_list' as cancel %}{% endif %}
-  {% include "partials/form_card.html" with cancel_url=cancel extra_feature="Pridėti dalis" %}
+  {% include "partials/form_card.html" with cancel_url=cancel extra_template="orders/part_picker.html" %}
 {% endblock %}

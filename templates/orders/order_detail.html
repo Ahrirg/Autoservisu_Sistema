@@ -1,6 +1,116 @@
 {% extends "base.html" %}
 {% block title %}{{ order }}{% endblock %}
 {% block content %}
+<style>
+/* Dialog itself */
+.part-dialog {
+    width: 90%;
+    max-width: 420px;
+    margin: auto;
+    padding: 24px;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+
+.part-dialog::backdrop {
+    background: rgba(0,0,0,0.5);
+}
+
+/* Form layout */
+.part-dialog form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.part-dialog h2 {
+    margin: 0 0 4px 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+/* Search */
+.part-search-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.part-dialog input[type="search"],
+.part-dialog input[type="number"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+/* Results */
+.part-results {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 180px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.part-results button {
+    width: 100%;
+    padding: 12px;
+    text-align: left;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+}
+
+.part-results button:hover {
+    background: #f0f5ff;
+    border-color: #5285e8;
+}
+
+.part-results button.selected {
+    background: #e8f0ff;
+    border-color: #5285e8;
+}
+
+/* Selected part */
+#part-chosen {
+    margin: 0;
+    font-weight: 600;
+}
+
+/* Quantity */
+.part-quantity {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.part-quantity label {
+    font-weight: 600;
+}
+
+/* Buttons */
+.part-dialog-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 16px;
+    border-top: 1px solid #eee;
+}
+
+.part-dialog-actions button {
+    flex: 1;
+    padding: 10px 16px;
+}
+  
+</style>
   <div class="app-page-header">
     {% url 'orders:order_list' as back %}{% include "partials/page_title.html" with title=order subtitle=order.automobilis back_url=back back_label="Užsakymai" %}
     <div class="app-page-header__actions">
@@ -47,6 +157,13 @@
 
     <div class="app-panel">
       <h2 class="app-panel__title">Naudotos dalys</h2>
+        <ul>
+          {% for entry in order.dalys_irasai.all %}
+            <li>{{ entry.dalis }} × {{ entry.kiekis }}</li>
+          {% empty %}
+            <li class="app-text-secondary">Dalių nepridėta.</li>
+          {% endfor %}
+        </ul>
       {# Kristupas: dalys, pasirinktos kuriant užsakymą (UzsakymoDalis, 06_… P5) #}
       <ul class="app-list">
         {% for d in order.dalys_irasai.all %}
@@ -57,7 +174,84 @@
       </ul>
       <div class="app-panel__actions">
         <!-- full implementation goes here: UzsakymoDalis model, pick Dalis + kiekis, decrease likutis, recompute bendra_kaina -->
-        <button type="button" class="btn btn-tertiary" data-not-implemented="Dalių pridėjimas prie užsakymo">Pridėti dalį</button>
+        <button type="button" class="btn btn-tertiary"
+                onclick="document.getElementById('add-part-dialog').showModal()">
+          Pridėti dalį
+        </button>
+          <dialog id="add-part-dialog" class="part-dialog">
+              <form method="post" action="{% url 'orders:order_add_part' order.pk %}">
+                  {% csrf_token %}
+
+                  <h2>Pridėti dalį</h2>
+
+                  <div class="part-search-section">
+                      <label for="part-search">Ieškoti dalies</label>
+                      <input type="search" id="part-search"
+                            placeholder="Ieškoti dalies..."
+                            autocomplete="off">
+                  </div>
+
+                  <ul id="part-results" class="part-results"></ul>
+
+                  {{ part_form.dalis }}
+
+                  <p id="part-chosen">Dalis nepasirinkta</p>
+
+                  <div class="part-quantity">
+                      <label for="{{ part_form.kiekis.id_for_label }}">Kiekis</label>
+                      {{ part_form.kiekis }}
+                  </div>
+
+                  <div class="part-dialog-actions">
+                      <button type="submit" id="part-submit" class="btn btn-primary" disabled>
+                          Pridėti
+                      </button>
+
+                      <button type="button" class="btn btn-tertiary"
+                              onclick="this.closest('dialog').close()">
+                          Atšaukti
+                      </button>
+                  </div>
+              </form>
+          </dialog>
+
+          <script>
+            const search = document.getElementById("part-search");
+            const results = document.getElementById("part-results");
+            const chosen = document.getElementById("part-chosen");
+            const hidden = document.getElementById("id_dalis");
+            const submit = document.getElementById("part-submit");
+            let timer;
+
+            search.addEventListener("input", () => {
+              clearTimeout(timer);
+              timer = setTimeout(async () => {
+                const resp = await fetch("{% url 'orders:part_search' %}?q=" + encodeURIComponent(search.value));
+                const data = await resp.json();
+                results.innerHTML = "";
+                for (const p of data.results) {
+                  const li = document.createElement("li");
+                  const btn = document.createElement("button");
+                  btn.type = "button";
+                  btn.className = "w-full text-left p-2 hover:bg-gray-100";
+                  btn.textContent = `${p.name} (liko: ${p.likutis}, ${p.kaina} €)`;
+                  btn.onclick = () => {
+                      hidden.value = p.id;
+                      chosen.textContent = "Pasirinkta: " + p.name;
+                      submit.disabled = false;
+
+                      results.querySelectorAll("button").forEach(button => {
+                          button.classList.remove("selected");
+                      });
+
+                      btn.classList.add("selected");
+                  };
+                  li.appendChild(btn);
+                  results.appendChild(li);
+                }
+              }, 300);
+            });
+          </script>
         {% if is_meistras %}
           <!-- full implementation goes here: e-mail client that the order is done (El. pašto sąsaja) -->
           <button type="button" class="btn btn-secondary" data-not-implemented="Kliento informavimas el. paštu">Informuoti klientą</button>

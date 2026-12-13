@@ -180,7 +180,14 @@ class PrototypeScreensTests(TestCase):
     def test_prototype_form_submit_redirects(self):
         self.login("vadybininkas")
         order = Uzsakymas.objects.all()[0]
-        response = self.client.post(reverse("orders:order_edit", args=[order.pk]))
+        data = {
+            "vizitas": order.vizitas_id,
+            "paslaugos": [p.pk for p in order.paslaugos.all()],
+            "planuojama_pabaigos_data": order.planuojama_pabaigos_data or "",
+            "busena": order.busena,
+            "pastaba": order.pastaba or "",
+        }
+        response = self.client.post(reverse("orders:order_edit", args=[order.pk]), data)
         self.assertRedirects(response, reverse("orders:order_detail", args=[order.pk]))
 
 

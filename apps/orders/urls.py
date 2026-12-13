@@ -14,4 +14,8 @@ urlpatterns = [
         views.assign_master,
         name="assign_master",
     ),
+    path(
+        "uzsakymai/<int:pk>/prideti-dalis/", views.order_add_part, name="order_add_part"
+    ),
+    path("dalys/paieska/", views.part_search, name="part_search"),
 ]

@@ -89,6 +89,13 @@ class UzsakymoDaliuForm(CarbonFormMixin, forms.Form):
 # --- Redaguoti užsakymą (Gustas Šadbaras) ------------------------------------
 
 
+class UzsakymoDalisForm(forms.Form):
+    dalis = forms.ModelChoiceField(
+        queryset=Dalis.objects.all(), widget=forms.HiddenInput
+    )
+    kiekis = forms.IntegerField(min_value=1, initial=1, label="Kiekis")
+
+
 class UzsakymasForm(CarbonFormMixin, forms.ModelForm):
     class Meta:
         model = Uzsakymas

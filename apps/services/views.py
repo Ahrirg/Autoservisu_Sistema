@@ -1,6 +1,6 @@
-from django.shortcuts import get_object_or_404, render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.main.prototype import prototype_submit
 from apps.main.roles import Role, role_required
 from apps.services.forms import PaslaugaForm
 from apps.services.models import Paslauga
@@ -16,9 +16,17 @@ def service_list(request):
 @role_required(Role.VADYBININKAS)
 def service_create(request):
     if request.method == "POST":
-        # full implementation goes here: validate and save Paslauga
-        return prototype_submit(request, "services:service_list")
-    return render(request, "services/service_form.html", {"form": PaslaugaForm()})
+        form = PaslaugaForm(request.POST)
+        if form.is_valid():
+            service = form.save(commit=False)
+            service.vadybininkas = request.user.vadybininkas
+            service.save()
+            messages.success(request, "Paslauga sėkmingai sukurta.")
+            return redirect("services:service_list")
+        messages.error(request, "Paslauga neišsaugota - ištaisykite klaidas.")
+    else:
+        form = PaslaugaForm()
+    return render(request, "services/service_form.html", {"form": form})
 
 
 @role_required(Role.VADYBININKAS)
@@ -31,10 +39,16 @@ def service_detail(request, pk):
 def service_edit(request, pk):
     service = get_object_or_404(Paslauga, pk=pk)
     if request.method == "POST":
-        # full implementation goes here: validate and save Paslauga
-        return prototype_submit(request, "services:service_detail", pk)
+        form = PaslaugaForm(request.POST, instance=service)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Paslauga sėkmingai atnaujinta.")
+            return redirect("services:service_detail", pk=service.pk)
+        messages.error(request, "Paslauga neišsaugota - ištaisykite klaidas.")
+    else:
+        form = PaslaugaForm(instance=service)
     return render(
         request,
         "services/service_form.html",
-        {"form": PaslaugaForm(instance=service), "service": service},
+        {"form": form, "service": service},
     )

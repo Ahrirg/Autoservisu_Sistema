@@ -2,14 +2,18 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import F
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from apps.main.prototype import prototype_submit
+from apps.inventory.models import Dalis
 from apps.main.roles import Role, get_role, role_required
 from apps.orders import priskyrimas
 from apps.orders.forms import (
     MeistroUzsakymasForm,
     UzsakymasForm,
+    UzsakymoDalisForm,
     UzsakymoDaliuForm,
     UzsakymoKurimoForm,
 )
@@ -44,6 +48,95 @@ def order_list(request):
     )
 
 
+def recalculate_total(order):
+    """One place for the price calculation, so every view uses the same logic."""
+    services_total = sum(
+        (service.kaina for service in order.paslaugos.all()),
+        Decimal("0.00"),
+    )
+    parts_total = sum(
+        (
+            entry.dalis.kaina * entry.kiekis
+            for entry in order.dalys_irasai.select_related("dalis")
+        ),
+        Decimal("0.00"),
+    )
+    order.bendra_kaina = services_total + parts_total
+    order.save(update_fields=["bendra_kaina"])
+
+
+@role_required(*STAFF)
+def part_search(request):
+    q = request.GET.get("q", "").strip()
+    results = []
+    if len(q) >= 2:
+        for d in Dalis.objects.filter(pavadinimas__icontains=q)[:10]:
+            results.append(
+                {
+                    "id": d.pk,
+                    "name": str(d),
+                    "likutis": d.likutis,
+                    "kaina": str(d.kaina),
+                }
+            )
+    return JsonResponse({"results": results})
+
+
+def add_part_to_order(order, dalis, kiekis):
+    """Takes stock and adds the part to the order. Returns False if there isn't enough stock."""
+    taken = Dalis.objects.filter(pk=dalis.pk, likutis__gte=kiekis).update(
+        likutis=F("likutis") - kiekis
+    )
+    if not taken:
+        return False
+    updated = UzsakymoDalis.objects.filter(uzsakymas=order, dalis=dalis).update(
+        kiekis=F("kiekis") + kiekis
+    )
+    if not updated:
+        UzsakymoDalis.objects.create(uzsakymas=order, dalis=dalis, kiekis=kiekis)
+    return True
+
+
+@role_required(Role.VADYBININKAS)
+@require_POST
+def order_add_part(request, pk):
+    order = get_object_or_404(Uzsakymas, pk=pk)
+    form = UzsakymoDalisForm(request.POST)
+
+    if form.is_valid():
+        dalis = form.cleaned_data["dalis"]
+        kiekis = form.cleaned_data["kiekis"]
+
+        with transaction.atomic():
+            if not add_part_to_order(order, dalis, kiekis):
+                messages.error(request, f"Nepakanka dalių sandėlyje: {dalis}.")
+                return redirect("orders:order_detail", pk=order.pk)
+            recalculate_total(order)
+
+        messages.success(request, "Dalis pridėta prie užsakymo.")
+    else:
+        messages.error(
+            request, "Dalies pridėti nepavyko - patikrinkite pasirinkimą ir kiekį."
+        )
+
+    return redirect("orders:order_detail", pk=order.pk)
+
+
+def _read_parts(request):
+    """Reads the part list sent by the page. Returns (list of (dalis, kiekis), has_error)."""
+    parts = []
+    ids = request.POST.getlist("part_id")
+    qtys = request.POST.getlist("part_qty")
+    if len(ids) != len(qtys):
+        return [], True
+    for pid, qty in zip(ids, qtys, strict=True):
+        check = UzsakymoDalisForm({"dalis": pid, "kiekis": qty})
+        if not check.is_valid():
+            return [], True
+        parts.append((check.cleaned_data["dalis"], check.cleaned_data["kiekis"]))
+    return parts, False
+
+
 # --- Sukurti užsakymą (Kristupas Paulauskas) --------------------------------
 
 
@@ -70,22 +163,26 @@ def order_create(request):
         if form.is_valid() and daliu_form.is_valid():
             paslaugos = list(form.cleaned_data["paslaugos"])
             dalys = daliu_form.pasirinktos()
-            with transaction.atomic():
-                order = form.save(commit=False)
-                order.vadybininkas = request.user.vadybininkas
-                order.busena = Uzsakymas.Busena.NAUJAS
-                order.bendra_kaina = apskaiciuoti_kaina(paslaugos, dalys)
-                order.save()
-                UzsakymoPaslauga.objects.bulk_create(
-                    UzsakymoPaslauga(uzsakymas=order, paslauga=p) for p in paslaugos
-                )
-                UzsakymoDalis.objects.bulk_create(
-                    UzsakymoDalis(uzsakymas=order, dalis=d, kiekis=kiekis)
-                    for d, kiekis in dalys
-                )
-            messages.success(request, f"{order} sukurtas.")
-            return redirect("orders:order_detail", order.pk)
-        messages.error(request, "Užsakymas nesukurtas – ištaisykite klaidas.")
+            try:
+                with transaction.atomic():
+                    order = form.save(commit=False)
+                    order.vadybininkas = request.user.vadybininkas
+                    order.busena = Uzsakymas.Busena.NAUJAS
+                    order.bendra_kaina = apskaiciuoti_kaina(paslaugos, dalys)
+                    order.save()
+                    UzsakymoPaslauga.objects.bulk_create(
+                        UzsakymoPaslauga(uzsakymas=order, paslauga=p) for p in paslaugos
+                    )
+                    for d, kiekis in dalys:
+                        if not add_part_to_order(order, d, kiekis):
+                            raise ValueError(f"Nepakanka dalių sandėlyje: {d}.")
+            except ValueError as e:
+                messages.error(request, str(e))
+            else:
+                messages.success(request, f"{order} sukurtas.")
+                return redirect("orders:order_detail", order.pk)
+        else:
+            messages.error(request, "Užsakymas nesukurtas – ištaisykite klaidas.")
     return render(
         request,
         "orders/order_create.html",
@@ -96,7 +193,11 @@ def order_create(request):
 @role_required(*STAFF)
 def order_detail(request, pk):
     order = get_object_or_404(_orders_for(request.user), pk=pk)
-    return render(request, "orders/order_detail.html", {"order": order})
+    return render(
+        request,
+        "orders/order_detail.html",
+        {"order": order, "part_form": UzsakymoDalisForm()},
+    )
 
 
 @role_required(*STAFF)
@@ -108,14 +209,26 @@ def order_edit(request, pk):
         else MeistroUzsakymasForm
     )
     if request.method == "POST":
-        # full implementation goes here: validate, save, notify client by
-        # e-mail when busena changes (El. pašto sąsaja)
-        return prototype_submit(request, "orders:order_detail", pk)
-    return render(
-        request,
-        "orders/order_form.html",
-        {"form": form_class(instance=order), "order": order},
-    )
+        form = form_class(request.POST, instance=order)
+        parts, parts_error = _read_parts(request)
+        if form.is_valid() and not parts_error:
+            try:
+                with transaction.atomic():
+                    order = form.save()
+                    for dalis, kiekis in parts:
+                        if not add_part_to_order(order, dalis, kiekis):
+                            raise ValueError(f"Nepakanka dalių sandėlyje: {dalis}.")
+                    recalculate_total(order)
+            except ValueError as e:
+                messages.error(request, str(e))
+            else:
+                messages.success(request, "Užsakymas sėkmingai atnaujintas.")
+                return redirect("orders:order_detail", pk=order.pk)
+        else:
+            messages.error(request, "Užsakymas neišsaugotas - ištaisykite klaidas.")
+    else:
+        form = form_class(instance=order)
+    return render(request, "orders/order_form.html", {"form": form, "order": order})
 
 
 # --- Priskirti meistrą užsakymui (Kristupas Paulauskas) ---------------------
